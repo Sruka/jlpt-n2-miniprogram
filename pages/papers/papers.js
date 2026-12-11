@@ -10,6 +10,7 @@ Page({
     sessions: [],       // [{setDate, name, countText, status, statusText}]
     totalSessions: 0,
     totalQuestions: 0,
+    summaryText: '',
     footerText: '',
     emptyTitle: '',
     emptyDesc: '',
@@ -73,6 +74,7 @@ Page({
       sessions: list,
       totalSessions: list.length,
       totalQuestions: totalQ,
+      summaryText: i18n.tf('bank.counts', list.length, totalQ),
       footerText: i18n.tf('papers.footer', list.length, totalQ)
     });
   },
