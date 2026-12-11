@@ -1,9 +1,17 @@
 // pages/profile/profile.js — 我的（tab 页）
-// 账号占位、以往错题入口、AI 解析配置、语言、词典说明、题库同步、关于。
+// 登录（微信云开发 openid）、云同步状态、以往错题入口、语言、题库同步、关于。
 var i18n = require('../../utils/i18n.js');
 var store = require('../../utils/store.js');
 var bank = require('../../utils/bank.js');
-var ai = require('../../utils/ai.js');
+var cloud = require('../../utils/cloud.js');
+
+// 毫秒时间戳 → HH:MM（上次同步时间用）
+function _fmtTime(ts) {
+  var d = new Date(ts);
+  var h = d.getHours();
+  var m = d.getMinutes();
+  return (h < 10 ? '0' + h : '' + h) + ':' + (m < 10 ? '0' + m : '' + m);
+}
 
 Page({
   data: {
@@ -12,18 +20,24 @@ Page({
     // 语言 Picker：名字数组 + 当前选中下标
     langNames: [],
     langIndex: 0,
-    // AI 配置输入框的当前值（只在点保存时才写 store）
-    aiApi: '',
-    aiModel: '',
-    aiKey: '',
-    aiConfigured: false,
+    // 登录态
+    loggedIn: false,
+    cloudReady: false,
+    nickName: '',
+    avatarUrl: '',
+    avatarText: '?',
+    // 云同步
+    syncing: false,
+    syncStatusText: '',
+    syncTimeText: '',
+    syncMsg: '',
     // 错题 / 题库统计
     archivedCountText: '',
     bankCountsText: '',
     papersCountsText: '',
-    // 同步状态
-    syncing: false,
-    syncResultText: ''
+    // 题库同步状态
+    bankSyncing: false,
+    bankSyncResultText: ''
   },
 
   onLoad: function () {
@@ -35,11 +49,11 @@ Page({
     // 每次切回本页都重新取文案（语言可能在别处被改过）并刷新统计
     this.refreshTexts();
     this.refreshBankCounts();
+    this.refreshSyncStatus();
   },
 
-  // 重新读取全部 i18n 文案 + 账号/AI/归档状态
+  // 重新读取全部 i18n 文案 + 登录态
   refreshTexts: function () {
-    var cfg = store.getAIConfig();
     var langCode = store.getLanguage();
     var langIndex = 0;
     for (var i = 0; i < i18n.LANGUAGES.length; i++) {
@@ -48,21 +62,21 @@ Page({
         break;
       }
     }
+    var userInfo = store.getUserInfo();
+    var nickName = userInfo && userInfo.nickName ? userInfo.nickName : '';
     this.setData({
       txt: {
         account: i18n.t('账号'),
         signIn: i18n.t('登录账号'),
-        comingSoon: i18n.t('即将上线'),
-        archived: i18n.t('以往错题'),
-        aiTitle: i18n.t('AI解析'),
+        signOut: i18n.t('cloud.signOut'),
+        signedIn: i18n.t('cloud.signedIn'),
+        localOnly: i18n.t('cloud.localOnly'),
+        cloudSyncTitle: i18n.t('cloud.syncTitle'),
         status: i18n.t('状态'),
-        configured: i18n.t('已配置'),
-        notConfigured: i18n.t('未配置'),
-        api: i18n.t('API'),
-        model: i18n.t('模型'),
-        key: i18n.t('密钥'),
+        cloudDesc: i18n.t('cloud.desc'),
+        cloudNotEnabled: i18n.t('cloud.notEnabled'),
+        archived: i18n.t('以往错题'),
         language: i18n.t('语言'),
-        dictionary: i18n.t('词典'),
         syncTitle: i18n.t('题库同步'),
         dailyBank: i18n.t('每日题库'),
         papers: i18n.t('真题'),
@@ -71,16 +85,32 @@ Page({
         about: i18n.t('关于'),
         version: i18n.t('版本'),
         bank: i18n.t('题库'),
-        githubSync: i18n.t('GitHub 远程同步'),
-        save: i18n.t('保存')
+        githubSync: i18n.t('GitHub 远程同步')
       },
       langNames: i18n.LANGUAGES.map(function (item) { return item.name; }),
       langIndex: langIndex,
-      aiApi: cfg.api,
-      aiModel: cfg.model,
-      aiKey: cfg.key,
-      aiConfigured: ai.isConfigured(),
+      loggedIn: cloud.isLoggedIn(),
+      cloudReady: cloud.isCloudAvailable(),
+      nickName: nickName,
+      avatarUrl: userInfo && userInfo.avatarUrl ? userInfo.avatarUrl : '',
+      avatarText: nickName ? nickName.slice(0, 1) : '?',
       archivedCountText: i18n.tf('archived.count', store.getArchivedIDs().length)
+    });
+  },
+
+  // 云同步状态行：状态 + 上次同步时间
+  refreshSyncStatus: function () {
+    var st = cloud.getSyncStatus();
+    var statusText = st.loggedIn ? i18n.t('cloud.signedIn') : i18n.t('cloud.notSignedIn');
+    var timeText = '';
+    if (st.loggedIn) {
+      timeText = st.lastSyncAt > 0
+        ? i18n.tf('cloud.lastSync', _fmtTime(st.lastSyncAt))
+        : i18n.t('cloud.neverSynced');
+    }
+    this.setData({
+      syncStatusText: statusText,
+      syncTimeText: timeText
     });
   },
 
@@ -99,38 +129,76 @@ Page({
     });
   },
 
-  // ---- 账号（占位，无操作） ----
+  // ---- 登录 ----
+  // 点登录按钮：先拿头像昵称（用户拒绝也不影响登录），再调 login 云函数拿 openid。
+  onLogin: function () {
+    var self = this;
+    if (!cloud.isCloudAvailable()) {
+      wx.showModal({
+        title: i18n.t('cloud.syncTitle'),
+        content: i18n.t('cloud.notEnabled'),
+        showCancel: false,
+        confirmText: i18n.t('知道了')
+      });
+      return;
+    }
+    if (this.data.syncing) return;
+    self.setData({ syncing: true, syncMsg: '' });
+    cloud.requestUserProfile().catch(function () {
+      // 拒绝授权头像昵称也不影响登录
+    }).then(function () {
+      return cloud.login();
+    }).then(function (res) {
+      self.setData({ syncing: false });
+      self.refreshTexts();
+      self.refreshSyncStatus();
+      wx.showToast({
+        title: i18n.t(res.synced ? 'cloud.syncSuccess' : 'cloud.syncFailed'),
+        icon: 'none'
+      });
+      if (!res.synced) {
+        self.setData({ syncMsg: i18n.t('cloud.syncFailed') });
+      }
+    }).catch(function () {
+      self.setData({ syncing: false });
+      wx.showToast({ title: i18n.t('cloud.loginFailed'), icon: 'none' });
+    });
+  },
+
+  // 退出登录：只清本地登录态，不删本地数据、不删云端数据。
+  onLogout: function () {
+    var self = this;
+    wx.showModal({
+      title: i18n.t('cloud.signOut'),
+      content: i18n.t('cloud.localOnly'),
+      confirmText: i18n.t('cloud.signOut'),
+      cancelText: i18n.t('关闭'),
+      success: function (res) {
+        if (!res.confirm) return;
+        cloud.logout();
+        self.refreshTexts();
+        self.refreshSyncStatus();
+      }
+    });
+  },
+
+  // ---- 云同步（手动） ----
+  onSyncNow: function () {
+    var self = this;
+    if (this.data.syncing || !cloud.isLoggedIn()) return;
+    this.setData({ syncing: true, syncMsg: '' });
+    cloud.syncNow().then(function () {
+      self.setData({ syncing: false, syncMsg: i18n.t('cloud.syncSuccess') });
+      self.refreshSyncStatus();
+      getApp().updateMistakeBadge();
+    }).catch(function () {
+      self.setData({ syncing: false, syncMsg: i18n.t('cloud.syncFailed') });
+    });
+  },
 
   // ---- 以往错题 ----
   goArchived: function () {
     wx.navigateTo({ url: '/pages/archived/archived' });
-  },
-
-  // ---- AI 解析 ----
-  onApiInput: function (e) {
-    this.setData({ aiApi: e.detail.value });
-  },
-
-  onModelInput: function (e) {
-    this.setData({ aiModel: e.detail.value });
-  },
-
-  onKeyInput: function (e) {
-    this.setData({ aiKey: e.detail.value });
-  },
-
-  onSaveAI: function () {
-    store.saveAIConfig({
-      api: (this.data.aiApi || '').trim(),
-      model: (this.data.aiModel || '').trim(),
-      key: (this.data.aiKey || '').trim()
-    });
-    var configured = ai.isConfigured();
-    this.setData({ aiConfigured: configured });
-    wx.showToast({
-      title: configured ? i18n.t('已配置') : i18n.t('未配置'),
-      icon: 'none'
-    });
   },
 
   // ---- 语言 ----
@@ -139,8 +207,9 @@ Page({
     var item = i18n.LANGUAGES[idx];
     if (!item) return;
     i18n.setLanguage(item.code);
-    // 立即刷新本页全部文案
+    // 立即刷新本页全部文案，并把语言选择同步上云
     this.refreshTexts();
+    cloud.schedulePush();
     wx.showToast({ title: item.name, icon: 'success' });
   },
 
@@ -148,10 +217,10 @@ Page({
   // 强制联网刷新每日题库 + 真题。
   // loadBank/loadPapers 失败时不 reject，而是返回 source='cached'/'empty'，
   // 所以用 source==='remote' 判断这次是否真的从网上拉到了新数据。
-  onSyncNow: function () {
-    if (this.data.syncing) return;
+  onSyncBank: function () {
+    if (this.data.bankSyncing) return;
     var self = this;
-    this.setData({ syncing: true, syncResultText: '' });
+    this.setData({ bankSyncing: true, bankSyncResultText: '' });
     Promise.all([bank.loadBank(true), bank.loadPapers(true)]).then(function (results) {
       var b = results[0] || {};
       var p = results[1] || {};
@@ -168,14 +237,14 @@ Page({
           p.byID ? Object.keys(p.byID).length : 0)
         : i18n.t('sync.networkFailed');
       self.setData({
-        syncing: false,
-        syncResultText: i18n.tf('profile.syncResult', bankText, papersText)
+        bankSyncing: false,
+        bankSyncResultText: i18n.tf('profile.syncResult', bankText, papersText)
       });
       self.refreshBankCounts();
     }).catch(function () {
       self.setData({
-        syncing: false,
-        syncResultText: i18n.tf('profile.syncResult',
+        bankSyncing: false,
+        bankSyncResultText: i18n.tf('profile.syncResult',
           i18n.t('sync.networkFailed'), i18n.t('sync.networkFailed'))
       });
     });
