@@ -1,21 +1,32 @@
 <!-- pages/practice/practice.wxml — 练习（非 tab 页） -->
 <view class="page">
 
-  <!-- 加载中 -->
-  <view wx:if="{{loading}}" class="card muted">…</view>
+  <!-- 加载中：骨架屏 -->
+  <view wx:if="{{loading}}">
+    <view class="sk sk-title"></view>
+    <view class="sk sk-block"></view>
+    <view class="sk sk-block"></view>
+    <view class="sk sk-block sk-short"></view>
+  </view>
 
   <!-- 没有题目 -->
-  <view wx:if="{{!loading && empty}}" class="card">
-    <text>{{txt.emptyBank}}</text>
+  <view wx:if="{{!loading && empty}}" class="card empty">
+    <view class="empty-icon">?</view>
+    <text class="empty-title">{{txt.emptyBank}}</text>
   </view>
 
   <!-- ===== 题目态 ===== -->
   <view wx:if="{{!loading && !empty && !showResult && cur}}">
 
-    <!-- 题头：第 X 题 / 共 Y 题 + 组名 -->
-    <view class="card q-head">
-      <text class="q-num">{{cur.numberText}} / {{cur.total}}</text>
-      <text class="tag">{{cur.group}} · {{cur.groupName}}</text>
+    <!-- 进度 + 题号 -->
+    <view class="q-progress">
+      <view class="progress-track">
+        <view class="progress-fill" style="width:{{cur.progressPct}}%"></view>
+      </view>
+      <view class="q-head">
+        <text class="q-num">{{cur.numberText}} / {{cur.total}}</text>
+        <text class="tag">{{cur.group}} · {{cur.groupName}}</text>
+      </view>
       <text class="q-cat muted">{{cur.categoryName}}</text>
     </view>
 
@@ -29,15 +40,13 @@
       <text wx:for="{{cur.stemSegs}}" wx:key="index" class="{{item.highlight ? 'key-hl' : ''}}">{{item.text}}</text>
     </view>
 
-    <!-- 选项（4 个按钮；B 组长按查词） -->
-    <view class="card options">
+    <!-- 选项（4 个按钮；答后变色 + ✓/✗） -->
+    <view class="options">
       <view wx:for="{{cur.options}}" wx:key="index"
         class="option {{item.cls}}"
         data-idx="{{index}}"
-        data-word="{{item.text}}"
-        bindtap="onSelectOption"
-        bindlongpress="onOptionLongpress">
-        <text class="opt-letter">{{['A','B','C','D'][index]}}</text>
+        bindtap="onSelectOption">
+        <text class="opt-letter">{{item.mark}}</text>
         <text class="opt-text">{{item.text}}</text>
       </view>
     </view>
@@ -47,19 +56,17 @@
       <text class="feedback {{cur.isCorrect ? 'feedback-correct' : 'feedback-wrong'}}">{{cur.feedback}}</text>
       <text class="exp-title">{{txt.explanation}}</text>
       <text class="exp-body">{{cur.explanation}}</text>
-      <button class="btn-ghost btn-gap" bindtap="onAskAI">{{txt.askAI}}</button>
     </view>
 
-    <!-- 查词入口 + 单题重做 -->
-    <view class="card actions">
-      <button class="btn-ghost" bindtap="onOpenMoji">{{txt.moji}}</button>
-      <button wx:if="{{type === 'single' && cur.answered}}" class="btn-ghost btn-gap" bindtap="onRedoSingle">{{txt.redoSingle}}</button>
+    <!-- 单题重做 -->
+    <view wx:if="{{type === 'single' && cur.answered}}" class="card actions">
+      <button class="btn-soft" bindtap="onRedoSingle">{{txt.redoSingle}}</button>
     </view>
 
     <!-- 导航：上一题 / 题号跳转 / 下一题 -->
-    <view class="card nav-row">
+    <view class="nav-row">
       <button class="btn-ghost nav-btn {{currentIndex === 0 ? 'nav-disabled' : ''}}" bindtap="onPrev">{{txt.prev}}</button>
-      <button class="btn-ghost nav-btn" bindtap="onToggleGrid">{{txt.jump}}</button>
+      <button class="btn-soft nav-btn" bindtap="onToggleGrid">{{txt.jump}}</button>
       <button class="btn-ghost nav-btn {{currentIndex === cur.total - 1 ? 'nav-disabled' : ''}}" bindtap="onNext">{{txt.next}}</button>
     </view>
 
@@ -72,7 +79,7 @@
     </view>
 
     <!-- 看结果（随时可点） -->
-    <view class="card">
+    <view class="card result-cta">
       <button class="btn-primary" bindtap="onShowResults">{{txt.seeResult}}</button>
     </view>
   </view>
