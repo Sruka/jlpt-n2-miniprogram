@@ -1,21 +1,31 @@
-<view class="container">
-  <view class="sync-row card">
-    <button class="btn-primary sync-btn" bindtap="onSync" disabled="{{syncing}}">{{syncText}}</button>
-    <text wx:if="{{syncMsg}}" class="sync-msg muted">{{syncMsg}}</text>
+<!-- pages/papers/papers.wxml — 真题 -->
+<view class="page">
+
+  <!-- 总览 + 同步 -->
+  <view class="card summary-card">
+    <view class="summary-text">
+      <text class="summary-num">{{summaryText}}</text>
+    </view>
+    <button class="btn-soft sync-btn" bindtap="onSync" disabled="{{syncing}}">{{syncing ? '…' : syncText}}</button>
   </view>
+  <text wx:if="{{syncMsg}}" class="sync-msg muted">{{syncMsg}}</text>
 
   <view wx:if="{{sessions.length === 0}}" class="empty card">
+    <view class="empty-icon">?</view>
     <text class="empty-title">{{emptyTitle}}</text>
-    <text class="empty-desc muted">{{emptyDesc}}</text>
+    <text class="empty-desc">{{emptyDesc}}</text>
   </view>
 
   <view wx:else>
     <view class="item card" wx:for="{{sessions}}" wx:key="setDate" bindtap="onTapSession" data-date="{{item.setDate}}">
-      <view class="item-head">
+      <view class="item-main">
         <text class="item-name">{{item.name}}</text>
-        <text class="item-status {{item.status}}">{{item.statusText}}</text>
+        <text class="item-count muted">{{item.countText}}</text>
       </view>
-      <text class="item-count muted">{{item.countText}}</text>
+      <view class="item-side">
+        <text class="status-pill {{item.status}}">{{item.statusText}}</text>
+        <text class="chevron">›</text>
+      </view>
     </view>
     <text class="footer muted">{{footerText}}</text>
   </view>
