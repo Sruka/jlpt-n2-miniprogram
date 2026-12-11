@@ -1,0 +1,1 @@
+{"author":"","dependencies":{"wx-server-sdk":"~2.6.3"},"description":"返回调用者 openid，用于小程序登录","license":"ISC","main":"index.js","name":"login","scripts":{},"version":"1.0.0"}
