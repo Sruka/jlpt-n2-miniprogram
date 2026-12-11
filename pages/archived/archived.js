@@ -5,6 +5,7 @@ var store = require('../../utils/store.js');
 var bank = require('../../utils/bank.js');
 var dateUtil = require('../../utils/date.js');
 var i18n = require('../../utils/i18n.js');
+var cloud = require('../../utils/cloud.js');
 
 // 毫秒时间戳 -> YYYY-MM-DD（本地时区），再交给 date.formatMonthDay
 function _dateStrFromTs(ts) {
@@ -30,7 +31,8 @@ Page({
     items: [],
     emptyTitle: '',
     emptyDesc: '',
-    unarchiveText: ''
+    unarchiveText: '',
+    ctaText: ''
   },
 
   onShow: function () {
@@ -38,7 +40,8 @@ Page({
     this.setData({
       emptyTitle: i18n.t('暂无以往错题'),
       emptyDesc: i18n.t('在错题详情里点「移出错题」，那道题会移到这里来。'),
-      unarchiveText: i18n.t('移回错题')
+      unarchiveText: i18n.t('移回错题'),
+      ctaText: i18n.t('去复习错题')
     });
     this._refresh();
   },
@@ -95,9 +98,15 @@ Page({
     var id = e.currentTarget.dataset.id;
     store.unarchiveMistake(id);
     getApp().updateMistakeBadge();
+    cloud.schedulePush();
     var items = this.data.items.filter(function (it) {
       return it.id !== id;
     });
     this.setData({ items: items });
+  },
+
+  // 空状态 CTA：回错题页复习
+  goMistakes: function () {
+    wx.switchTab({ url: '/pages/mistakes/mistakes' });
   }
 });
