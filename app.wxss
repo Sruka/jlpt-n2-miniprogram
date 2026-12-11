@@ -1,91 +1,249 @@
-/* app.wxss — 全局样式 */
+/* app.wxss — 全局设计
+ * 主色：深蓝紫 #4f46e5（与 iOS 版呼应），辅色 indigo-50 #eef2ff。
+ * 卡片圆角 16rpx，统一间距，字号分层：标题 32-34 / 正文 30 / 辅助 26 / 说明 24。
+ * 不要花哨渐变；深色模式用 @media (prefers-color-scheme: dark)。
+ */
 
 /* 页面背景与文字 */
 page {
-  background-color: #f5f5f5;
-  color: #1f2937;
+  background-color: #f6f7fb;
+  color: #1e293b;
   /* 日文用系统字体：不要引 Klee One，小程序不方便内置字体 */
   font-family: -apple-system, "PingFang SC", "Hiragino Sans", "Noto Sans JP", sans-serif;
   font-size: 28rpx;
   line-height: 1.6;
 }
 
+/* 所有页面的根容器：统一左右留白 */
+.page,
+.container {
+  padding: 24rpx 24rpx 48rpx;
+  box-sizing: border-box;
+}
+
+/* button 默认边框去掉（微信 button 自带 border） */
+button::after {
+  border: none;
+}
+
 /* 白底卡片 */
 .card {
   background-color: #ffffff;
-  border-radius: 12rpx;
+  border-radius: 16rpx;
   padding: 28rpx;
-  margin: 20rpx;
-  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.06);
+  margin-bottom: 24rpx;
+  border: 2rpx solid #eceef5;
+  box-shadow: 0 4rpx 16rpx rgba(30, 41, 59, 0.05);
 }
 
 /* 主按钮 */
 .btn-primary {
-  background-color: #2563eb;
+  display: block;
+  background-color: #4f46e5;
   color: #ffffff;
-  border-radius: 12rpx;
-  font-size: 30rpx;
-  padding: 20rpx 0;
+  border-radius: 14rpx;
+  font-size: 32rpx;
+  font-weight: 600;
+  height: 96rpx;
+  line-height: 96rpx;
   text-align: center;
 }
 .btn-primary:active {
-  background-color: #1d4ed8;
+  background-color: #4338ca;
 }
 
-/* 次按钮 */
+/* 次按钮（白底 + 细边框） */
 .btn-ghost {
+  display: block;
   background-color: #ffffff;
-  color: #2563eb;
-  border: 2rpx solid #2563eb;
-  border-radius: 12rpx;
+  color: #4f46e5;
+  border: 2rpx solid #c7d2fe;
+  border-radius: 14rpx;
   font-size: 30rpx;
-  padding: 20rpx 0;
+  font-weight: 600;
+  height: 92rpx;
+  line-height: 88rpx;
   text-align: center;
+  box-sizing: border-box;
 }
 .btn-ghost:active {
-  background-color: #eff6ff;
+  background-color: #eef2ff;
+}
+
+/* 浅底按钮（无边框，次要操作） */
+.btn-soft {
+  display: block;
+  background-color: #eef2ff;
+  color: #4338ca;
+  border-radius: 14rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  height: 92rpx;
+  line-height: 92rpx;
+  text-align: center;
+}
+.btn-soft:active {
+  background-color: #e0e7ff;
+}
+
+/* 按钮上下间距 */
+.btn-gap {
+  margin-top: 20rpx;
+}
+
+/* 不可用态 */
+.btn-disabled {
+  opacity: 0.45;
 }
 
 /* 次要文字 */
 .muted {
-  color: #6b7280;
+  color: #64748b;
   font-size: 26rpx;
 }
 
 /* 小标签 */
 .tag {
   display: inline-block;
-  background-color: #eff6ff;
-  color: #2563eb;
+  background-color: #eef2ff;
+  color: #4338ca;
   font-size: 24rpx;
-  padding: 4rpx 14rpx;
+  font-weight: 600;
+  padding: 6rpx 16rpx;
   border-radius: 999rpx;
   line-height: 1.5;
 }
 
-/* 简单深色适配 */
+/* 分区标题 */
+.section-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 8rpx;
+}
+
+/* 左右分布的行 */
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20rpx 0;
+}
+
+.row + .row {
+  border-top: 2rpx solid #eef0f6;
+}
+
+.tap:active {
+  opacity: 0.6;
+}
+
+/* 空状态 */
+.empty {
+  text-align: center;
+  padding: 96rpx 28rpx;
+}
+.empty-icon {
+  width: 120rpx;
+  height: 120rpx;
+  line-height: 120rpx;
+  border-radius: 50%;
+  background-color: #eef2ff;
+  color: #4f46e5;
+  font-size: 56rpx;
+  font-weight: 700;
+  margin: 0 auto 24rpx;
+}
+.empty-title {
+  display: block;
+  font-size: 34rpx;
+  font-weight: 700;
+  margin-bottom: 12rpx;
+}
+.empty-desc {
+  display: block;
+  font-size: 28rpx;
+  color: #64748b;
+  line-height: 1.7;
+}
+.empty-cta {
+  margin-top: 32rpx;
+}
+
+/* 进度条 */
+.progress-track {
+  height: 12rpx;
+  background-color: #e8eaf2;
+  border-radius: 999rpx;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background-color: #4f46e5;
+  border-radius: 999rpx;
+}
+
+/* 骨架屏 */
+.sk {
+  background-color: #e8eaf2;
+  border-radius: 8rpx;
+  animation: sk-pulse 1.2s ease-in-out infinite;
+}
+@keyframes sk-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+/* 深色模式 */
 @media (prefers-color-scheme: dark) {
   page {
-    background-color: #111827;
-    color: #f3f4f6;
+    background-color: #0f172a;
+    color: #f1f5f9;
   }
   .card {
-    background-color: #1f2937;
-    box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.3);
+    background-color: #1e293b;
+    border-color: #2b3a55;
+    box-shadow: none;
   }
   .btn-ghost {
-    background-color: #1f2937;
-    color: #93c5fd;
-    border-color: #3b82f6;
+    background-color: #1e293b;
+    color: #a5b4fc;
+    border-color: #4f46e5;
   }
   .btn-ghost:active {
-    background-color: #374151;
+    background-color: #312e81;
+  }
+  .btn-soft {
+    background-color: #312e81;
+    color: #c7d2fe;
+  }
+  .btn-soft:active {
+    background-color: #3730a3;
   }
   .muted {
-    color: #9ca3af;
+    color: #94a3b8;
   }
   .tag {
-    background-color: #1e3a5f;
-    color: #93c5fd;
+    background-color: #312e81;
+    color: #c7d2fe;
+  }
+  .section-title {
+    color: #f1f5f9;
+  }
+  .row + .row {
+    border-top-color: #2b3a55;
+  }
+  .empty-icon {
+    background-color: #312e81;
+    color: #c7d2fe;
+  }
+  .empty-desc {
+    color: #94a3b8;
+  }
+  .progress-track {
+    background-color: #334155;
+  }
+  .sk {
+    background-color: #334155;
   }
 }
