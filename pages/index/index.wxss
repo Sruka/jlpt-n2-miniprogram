@@ -1,54 +1,120 @@
 /* pages/index/index.wxss — 今日 */
-.page {
-  padding-bottom: 40rpx;
+
+/* 今日任务 hero：深蓝紫底 */
+.hero {
+  background-color: #4f46e5;
+  color: #ffffff;
+  border-radius: 16rpx;
+  padding: 32rpx 28rpx;
+  margin-bottom: 24rpx;
+  box-shadow: 0 8rpx 24rpx rgba(79, 70, 229, 0.28);
 }
 
-.head-card .date-line {
+.hero-date {
   display: flex;
   align-items: baseline;
   gap: 16rpx;
 }
 
-.head-card .date {
+.hero-date-text {
   font-size: 40rpx;
-  font-weight: bold;
+  font-weight: 700;
 }
 
-.head-card .weekday {
+.hero-weekday {
   font-size: 28rpx;
-  color: #6b7280;
+  opacity: 0.85;
 }
 
-.today-info {
+.hero-info {
   display: flex;
   align-items: center;
   gap: 20rpx;
   margin-top: 20rpx;
 }
 
-.today-info .count {
+.hero-tag {
+  display: inline-block;
+  background-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  font-size: 24rpx;
+  font-weight: 600;
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+}
+
+.hero-count {
   font-size: 28rpx;
 }
 
-.answered-line {
+.hero-progress {
+  margin-top: 20rpx;
+}
+
+.hero-track {
+  background-color: rgba(255, 255, 255, 0.3);
+}
+
+.hero-fill {
+  background-color: #ffffff;
+}
+
+.hero-answered {
+  display: block;
   margin-top: 12rpx;
   font-size: 28rpx;
+  opacity: 0.92;
 }
 
-.no-new {
+.hero-none {
   margin-top: 20rpx;
-  line-height: 1.6;
+  line-height: 1.7;
+  opacity: 0.92;
+}
+
+.sk-line {
+  height: 40rpx;
+  margin-bottom: 16rpx;
+  background-color: rgba(255, 255, 255, 0.3);
+}
+
+.sk-short {
+  width: 60%;
+}
+
+/* 同步状态行 */
+.sync-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 8rpx 20rpx;
+  color: #64748b;
+  font-size: 26rpx;
+}
+
+.sync-line:active {
+  opacity: 0.6;
+}
+
+.sync-arrow {
+  font-size: 32rpx;
+}
+
+/* 开始练习卡片 */
+.cta-card {
+  padding: 28rpx;
 }
 
 .btn-gap {
   margin-top: 20rpx;
 }
 
+/* 统计 */
 .stat-row {
   display: flex;
   justify-content: space-around;
-  padding-bottom: 20rpx;
-  border-bottom: 2rpx solid #f3f4f6;
+  padding-bottom: 24rpx;
+  border-bottom: 2rpx solid #eef0f6;
 }
 
 .stat {
@@ -58,39 +124,227 @@
 }
 
 .stat-num {
-  font-size: 44rpx;
-  font-weight: bold;
-  color: #2563eb;
+  font-size: 48rpx;
+  font-weight: 700;
+  color: #4f46e5;
+  line-height: 1.2;
 }
 
 .stat-label {
   font-size: 24rpx;
-  color: #6b7280;
+  color: #64748b;
   margin-top: 6rpx;
 }
 
 .group-stats {
-  margin-top: 16rpx;
+  margin-top: 8rpx;
 }
 
 .group-row {
   display: flex;
   justify-content: space-between;
-  padding: 12rpx 0;
+  align-items: center;
+  gap: 24rpx;
+  padding: 14rpx 0;
+}
+
+.group-left {
+  flex: 1;
+  min-width: 0;
+}
+
+.group-name {
+  display: block;
   font-size: 26rpx;
+  color: #334155;
+  margin-bottom: 8rpx;
 }
 
-.group-row .group-name {
-  color: #374151;
+.group-bar {
+  height: 8rpx;
 }
 
-.group-row .group-pct {
-  color: #6b7280;
+.group-pct {
+  flex-shrink: 0;
+  font-size: 26rpx;
+  color: #64748b;
+  min-width: 110rpx;
+  text-align: right;
+}
+
+/* 日历 */
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16rpx;
+}
+
+.cal-title {
+  font-size: 32rpx;
+  font-weight: 700;
+}
+
+.cal-nav {
+  width: 64rpx;
+  height: 64rpx;
+  line-height: 60rpx;
+  text-align: center;
+  font-size: 40rpx;
+  color: #4f46e5;
+  border-radius: 50%;
+}
+
+.cal-nav:active {
+  background-color: #eef2ff;
+}
+
+.cal-nav-disabled {
+  color: #cbd5e1;
+}
+
+.cal-weekdays {
+  display: flex;
+}
+
+.cal-wd {
+  flex: 1;
+  text-align: center;
+  font-size: 24rpx;
+  color: #94a3b8;
+  padding: 8rpx 0;
+}
+
+.cal-grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.cal-cell {
+  width: 14.2857%;
+  height: 76rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.cal-num {
+  width: 56rpx;
+  height: 56rpx;
+  line-height: 56rpx;
+  text-align: center;
+  font-size: 28rpx;
+  border-radius: 50%;
+}
+
+.cal-has .cal-num {
+  color: #1e293b;
+  font-weight: 600;
+}
+
+.cal-none .cal-num {
+  color: #cbd5e1;
+}
+
+.cal-today .cal-num {
+  background-color: #4f46e5;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.cal-has:active .cal-num {
+  background-color: #e0e7ff;
+}
+
+.cal-today:active .cal-num {
+  background-color: #4338ca;
+}
+
+.cal-dot {
+  position: absolute;
+  bottom: 6rpx;
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background-color: #4f46e5;
+}
+
+.cal-today .cal-dot {
+  background-color: #ffffff;
+}
+
+.cal-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12rpx;
+}
+
+.cal-back {
+  font-size: 26rpx;
+  color: #4f46e5;
+  font-weight: 600;
+  padding: 8rpx 0;
+}
+
+.cal-back:active {
+  opacity: 0.6;
+}
+
+.cal-hint {
+  font-size: 24rpx;
 }
 
 .footnote {
   text-align: center;
-  margin: 10rpx 30rpx 30rpx;
+  margin: 8rpx 30rpx 0;
   font-size: 24rpx;
   line-height: 1.6;
+}
+
+@media (prefers-color-scheme: dark) {
+  .stat-row {
+    border-bottom-color: #2b3a55;
+  }
+  .stat-num {
+    color: #a5b4fc;
+  }
+  .stat-label {
+    color: #94a3b8;
+  }
+  .group-name {
+    color: #e2e8f0;
+  }
+  .group-pct {
+    color: #94a3b8;
+  }
+  .cal-wd {
+    color: #64748b;
+  }
+  .cal-has .cal-num {
+    color: #f1f5f9;
+  }
+  .cal-none .cal-num {
+    color: #475569;
+  }
+  .cal-nav {
+    color: #a5b4fc;
+  }
+  .cal-nav:active {
+    background-color: #312e81;
+  }
+  .cal-nav-disabled {
+    color: #475569;
+  }
+  .cal-has:active .cal-num {
+    background-color: #312e81;
+  }
+  .cal-back {
+    color: #a5b4fc;
+  }
+  .sync-line {
+    color: #94a3b8;
+  }
 }
