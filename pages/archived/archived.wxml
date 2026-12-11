@@ -1,0 +1,16 @@
+<view class="container">
+  <view wx:if="{{items.length === 0}}" class="empty card">
+    <text class="empty-title">{{emptyTitle}}</text>
+    <text class="empty-desc muted">{{emptyDesc}}</text>
+  </view>
+  <view wx:else>
+    <view class="item card" wx:for="{{items}}" wx:key="id" bindtap="onTapItem" data-id="{{item.id}}">
+      <view class="item-head">
+        <text class="tag">{{item.group}} · {{item.groupName}}</text>
+        <text class="item-date muted">{{item.dateText}}</text>
+      </view>
+      <text class="item-title">{{item.title}}</text>
+      <button class="btn-ghost archive-btn" catchtap="onUnarchive" data-id="{{item.id}}">{{unarchiveText}}</button>
+    </view>
+  </view>
+</view>
