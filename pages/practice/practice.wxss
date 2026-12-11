@@ -1,70 +1,112 @@
 /* pages/practice/practice.wxss — 练习 */
-.page {
-  padding-bottom: 40rpx;
+
+/* 骨架屏 */
+.sk-title {
+  height: 44rpx;
+  width: 55%;
+  margin-bottom: 24rpx;
 }
 
-.btn-gap {
-  margin-top: 20rpx;
+.sk-block {
+  height: 180rpx;
+  margin-bottom: 24rpx;
 }
 
-/* 题头 */
+.sk-short {
+  height: 96rpx;
+  width: 70%;
+}
+
+/* 进度 + 题号 */
+.q-progress {
+  margin-bottom: 24rpx;
+}
+
 .q-head {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 16rpx;
+  justify-content: space-between;
+  margin-top: 16rpx;
 }
 
 .q-num {
-  font-size: 30rpx;
-  font-weight: bold;
+  font-size: 34rpx;
+  font-weight: 700;
 }
 
 .q-cat {
-  width: 100%;
+  display: block;
+  margin-top: 8rpx;
+  font-size: 26rpx;
 }
 
 /* 长文章与题干 */
-.passage,
+.passage {
+  background-color: #f8f9ff;
+  line-height: 2;
+  font-size: 32rpx;
+  white-space: pre-wrap;
+}
+
 .stem {
+  font-size: 32rpx;
   line-height: 1.9;
   white-space: pre-wrap;
 }
 
-/* 关键句高亮：淡蓝底 */
+/* 关键句高亮：淡蓝紫底 */
 .key-hl {
-  background-color: #dbeafe;
-  border-radius: 4rpx;
+  background-color: #e0e7ff;
+  border-radius: 6rpx;
+  padding: 0 4rpx;
 }
 
 /* 选项 */
+.options {
+  margin-bottom: 24rpx;
+}
+
 .options .option {
   display: flex;
   align-items: flex-start;
-  gap: 16rpx;
-  padding: 24rpx 20rpx;
+  gap: 20rpx;
+  padding: 28rpx 24rpx;
   margin-bottom: 16rpx;
-  border: 2rpx solid #e5e7eb;
-  border-radius: 12rpx;
+  border: 2rpx solid #e2e8f0;
+  border-radius: 14rpx;
   background-color: #ffffff;
   line-height: 1.6;
+  font-size: 30rpx;
+  min-height: 96rpx;
+  box-sizing: border-box;
 }
 
 .options .option:last-child {
   margin-bottom: 0;
 }
 
+.options .option:active {
+  background-color: #eef2ff;
+  border-color: #4f46e5;
+}
+
 .options .opt-letter {
   flex-shrink: 0;
-  width: 44rpx;
-  height: 44rpx;
-  line-height: 44rpx;
+  width: 48rpx;
+  height: 48rpx;
+  line-height: 48rpx;
   text-align: center;
   border-radius: 50%;
-  background-color: #eff6ff;
-  color: #2563eb;
+  background-color: #eef2ff;
+  color: #4338ca;
   font-size: 26rpx;
-  font-weight: bold;
+  font-weight: 700;
+  margin-top: 2rpx;
+}
+
+.options .opt-text {
+  flex: 1;
+  word-break: break-word;
 }
 
 /* 答后状态：对的绿、错的红、其余变淡 */
@@ -89,15 +131,15 @@
 }
 
 .opt-dim {
-  opacity: 0.55;
+  opacity: 0.5;
 }
 
 /* 解析 */
 .explanation .feedback {
   display: block;
-  font-size: 30rpx;
-  font-weight: bold;
-  margin-bottom: 16rpx;
+  font-size: 32rpx;
+  font-weight: 700;
+  margin-bottom: 20rpx;
 }
 
 .feedback-correct {
@@ -111,13 +153,14 @@
 .explanation .exp-title {
   display: block;
   font-size: 26rpx;
-  color: #6b7280;
+  color: #64748b;
   margin-bottom: 8rpx;
 }
 
 .explanation .exp-body {
   display: block;
-  line-height: 1.8;
+  font-size: 30rpx;
+  line-height: 1.9;
   white-space: pre-wrap;
 }
 
@@ -125,6 +168,7 @@
 .nav-row {
   display: flex;
   gap: 16rpx;
+  margin-bottom: 24rpx;
 }
 
 .nav-row .nav-btn {
@@ -134,7 +178,7 @@
 }
 
 .nav-disabled {
-  opacity: 0.4;
+  opacity: 0.35;
 }
 
 /* 题号宫格 */
@@ -145,14 +189,19 @@
 }
 
 .grid-item {
-  width: 84rpx;
-  height: 84rpx;
-  line-height: 84rpx;
+  width: 88rpx;
+  height: 88rpx;
+  line-height: 88rpx;
   text-align: center;
   border-radius: 12rpx;
   font-size: 28rpx;
-  background-color: #f3f4f6;
-  color: #6b7280;
+  font-weight: 600;
+  background-color: #f1f5f9;
+  color: #64748b;
+}
+
+.grid-item:active {
+  background-color: #e0e7ff;
 }
 
 .grid-correct {
@@ -166,8 +215,13 @@
 }
 
 .grid-current {
-  outline: 4rpx solid #2563eb;
+  outline: 4rpx solid #4f46e5;
   outline-offset: 2rpx;
+}
+
+/* 看结果按钮卡片 */
+.result-cta {
+  margin-bottom: 0;
 }
 
 /* 结果态 */
@@ -180,9 +234,10 @@
 }
 
 .result-score {
-  font-size: 56rpx;
-  font-weight: bold;
-  color: #2563eb;
+  font-size: 64rpx;
+  font-weight: 700;
+  color: #4f46e5;
+  line-height: 1.2;
 }
 
 .result-correct {
@@ -192,7 +247,7 @@
 .result-perfect {
   font-size: 30rpx;
   color: #16a34a;
-  font-weight: bold;
+  font-weight: 700;
 }
 
 .result-note {
@@ -203,25 +258,72 @@
 
 .review-title {
   display: block;
-  font-size: 30rpx;
-  font-weight: bold;
-  margin-bottom: 12rpx;
+  font-size: 32rpx;
+  font-weight: 700;
+  margin-bottom: 8rpx;
 }
 
 .review-item {
   display: flex;
   gap: 16rpx;
-  padding: 16rpx 0;
-  border-top: 2rpx solid #f3f4f6;
+  padding: 18rpx 0;
+  border-top: 2rpx solid #eef0f6;
   line-height: 1.6;
+}
+
+.review-item:active {
+  opacity: 0.6;
 }
 
 .review-num {
   flex-shrink: 0;
   color: #dc2626;
-  font-weight: bold;
+  font-weight: 700;
 }
 
 .review-stem {
-  color: #374151;
+  color: #334155;
+  font-size: 28rpx;
+}
+
+@media (prefers-color-scheme: dark) {
+  .passage {
+    background-color: #1a2340;
+  }
+  .options .option {
+    background-color: #1e293b;
+    border-color: #334155;
+  }
+  .options .option:active {
+    background-color: #312e81;
+    border-color: #4f46e5;
+  }
+  .opt-correct {
+    background-color: #14532d !important;
+  }
+  .opt-wrong {
+    background-color: #450a0a !important;
+  }
+  .grid-item {
+    background-color: #334155;
+    color: #94a3b8;
+  }
+  .grid-item:active {
+    background-color: #312e81;
+  }
+  .result-score {
+    color: #a5b4fc;
+  }
+  .review-item {
+    border-top-color: #2b3a55;
+  }
+  .review-stem {
+    color: #e2e8f0;
+  }
+  .feedback-correct {
+    color: #4ade80;
+  }
+  .feedback-wrong {
+    color: #f87171;
+  }
 }
