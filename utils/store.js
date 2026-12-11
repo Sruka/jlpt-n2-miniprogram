@@ -1,19 +1,17 @@
 // utils/store.js — 本地存储封装（wx.setStorageSync / wx.getStorageSync）
 // 所有 key 均带 jlpt. 前缀。页面不要直接调 storage API，走这里。
+// 云同步（utils/cloud.js）读写的数据也经这里：answers / archivedMistakeIDs /
+// language / userInfo。
 
 var KEYS = {
   answers: 'jlpt.answers',
   archivedMistakeIDs: 'jlpt.archivedMistakeIDs',
-  aiConfig: 'jlpt.aiConfig',
   language: 'jlpt.language',
   bankCache: 'jlpt.bankCache',
-  papersCache: 'jlpt.papersCache'
-};
-
-var DEFAULT_AI_CONFIG = {
-  api: 'https://api.openai.com/v1',
-  model: 'gpt-4o-mini',
-  key: ''
+  papersCache: 'jlpt.papersCache',
+  openid: 'jlpt.openid',
+  userInfo: 'jlpt.userInfo',
+  lastSyncAt: 'jlpt.lastSyncAt'
 };
 
 function _get(key, fallback) {
@@ -33,10 +31,23 @@ function _set(key, value) {
   }
 }
 
+function _remove(key) {
+  try {
+    wx.removeStorageSync(key);
+  } catch (e) {
+    // 忽略
+  }
+}
+
 // ---- 答题记录 ----
 function getAnswers() {
   var v = _get(KEYS.answers, null);
   return v && typeof v === 'object' ? v : {};
+}
+
+// 整体替换答题记录（云同步合并后用；单题保存用 saveAnswer）
+function setAnswers(obj) {
+  _set(KEYS.answers, obj && typeof obj === 'object' ? obj : {});
 }
 
 function saveAnswer(question, selectedIndex) {
@@ -88,28 +99,6 @@ function isArchived(questionID) {
   return getArchivedIDs().indexOf(questionID) !== -1;
 }
 
-// ---- AI 配置 ----
-function getAIConfig() {
-  var v = _get(KEYS.aiConfig, null);
-  if (!v || typeof v !== 'object') {
-    return { api: DEFAULT_AI_CONFIG.api, model: DEFAULT_AI_CONFIG.model, key: DEFAULT_AI_CONFIG.key };
-  }
-  return {
-    api: v.api || DEFAULT_AI_CONFIG.api,
-    model: v.model || DEFAULT_AI_CONFIG.model,
-    key: v.key || ''
-  };
-}
-
-function saveAIConfig(cfg) {
-  cfg = cfg || {};
-  _set(KEYS.aiConfig, {
-    api: cfg.api || DEFAULT_AI_CONFIG.api,
-    model: cfg.model || DEFAULT_AI_CONFIG.model,
-    key: cfg.key || ''
-  });
-}
-
 // ---- 语言 ----
 function getLanguage() {
   var v = _get(KEYS.language, null);
@@ -137,8 +126,50 @@ function setPapersCache(data) {
   _set(KEYS.papersCache, data);
 }
 
+// ---- 登录态（云同步用） ----
+function getOpenid() {
+  var v = _get(KEYS.openid, null);
+  return typeof v === 'string' && v ? v : '';
+}
+
+function setOpenid(openid) {
+  _set(KEYS.openid, openid || '');
+}
+
+function clearOpenid() {
+  _remove(KEYS.openid);
+}
+
+// 头像昵称：{nickName, avatarUrl}，未登录或拒绝授权时为 null
+function getUserInfo() {
+  var v = _get(KEYS.userInfo, null);
+  return v && typeof v === 'object' ? v : null;
+}
+
+function setUserInfo(info) {
+  if (!info) {
+    _remove(KEYS.userInfo);
+    return;
+  }
+  _set(KEYS.userInfo, {
+    nickName: info.nickName || '',
+    avatarUrl: info.avatarUrl || ''
+  });
+}
+
+// 上次云同步成功的时间戳（毫秒），0 = 从未同步
+function getLastSyncAt() {
+  var v = _get(KEYS.lastSyncAt, 0);
+  return typeof v === 'number' ? v : 0;
+}
+
+function setLastSyncAt(ts) {
+  _set(KEYS.lastSyncAt, ts || 0);
+}
+
 module.exports = {
   getAnswers: getAnswers,
+  setAnswers: setAnswers,
   saveAnswer: saveAnswer,
   getAnswer: getAnswer,
   getArchivedIDs: getArchivedIDs,
@@ -146,12 +177,17 @@ module.exports = {
   archiveMistake: archiveMistake,
   unarchiveMistake: unarchiveMistake,
   isArchived: isArchived,
-  getAIConfig: getAIConfig,
-  saveAIConfig: saveAIConfig,
   getLanguage: getLanguage,
   setLanguage: setLanguage,
   getBankCache: getBankCache,
   setBankCache: setBankCache,
   getPapersCache: getPapersCache,
-  setPapersCache: setPapersCache
+  setPapersCache: setPapersCache,
+  getOpenid: getOpenid,
+  setOpenid: setOpenid,
+  clearOpenid: clearOpenid,
+  getUserInfo: getUserInfo,
+  setUserInfo: setUserInfo,
+  getLastSyncAt: getLastSyncAt,
+  setLastSyncAt: setLastSyncAt
 };
