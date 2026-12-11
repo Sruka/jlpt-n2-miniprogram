@@ -3,6 +3,7 @@
 
 var store = require('./utils/store.js');
 var bank = require('./utils/bank.js');
+var cloud = require('./utils/cloud.js');
 
 App({
   globalData: {
@@ -13,6 +14,8 @@ App({
 
   onLaunch: function () {
     var self = this;
+    // 0) 云开发初始化（未开通时静默降级为纯本地模式，不影响使用）
+    cloud.initCloud();
     // 1) 先同步读本地缓存，秒开有内容
     var bankCache = store.getBankCache();
     if (bankCache) {
@@ -41,6 +44,12 @@ App({
     });
     // 3) 启动时先按缓存算一次角标
     self.updateMistakeBadge();
+    // 4) 已登录时拉一次云端存档合并（静默失败），合并后重算角标
+    if (cloud.isLoggedIn()) {
+      cloud.pull().then(function () {
+        self.updateMistakeBadge();
+      }).catch(function () {});
+    }
   },
 
   // 保证 bank 已加载，返回 Promise<bank>
