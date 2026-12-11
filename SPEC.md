@@ -1,7 +1,13 @@
 # JLPT N2 每日练习 — 微信小程序版 SPEC
 
 小程序目录：`~/workspace/jlpt-n2-miniprogram`。只写代码，不打包、不发版、不提交审核、不推 GitHub。
-AppID 占位符：`wx0000000000000000`（project.config.json），用户稍后提供真实 AppID 再换。
+AppID：`wxbb0b58cd36a449df`（project.config.json，已填真实值）。
+
+## v1.1 更新（2026-12-11）
+- **登录 + 云同步（微信云开发）**：见「云开发设置步骤」和 `utils/cloud.js`。登录拿 openid，答题记录/错题/归档/语言/头像昵称同步到云数据库 `user_progress` 集合。未开通云开发或未登录时纯本地使用。
+- **去掉查词和问 AI**：`pages/moji`、`pages/askai`、`utils/moji.js`、`utils/ai.js` 已删除；tabBar 剩 4 个（今日/错题/真题/我的）。服务器域名白名单现在只需要 `raw.githubusercontent.com` 和 `cdn.jsdelivr.net`（Moji/OpenAI 的域名已不需要）。
+- **UI 全面优化**：主色改深蓝紫 `#4f46e5`（与 iOS 版呼应），卡片圆角 16rpx，首页加日历（有题日期可点、有答题记录打点）和同步状态行，练习页选项加 ✓/✗、进度条、骨架屏，空状态加插画感图标和 CTA。
+- **注意**：小程序没有划线/高亮标记功能，所以同步数据里没有标记这一项。
 
 ## 数据结构（与 iOS 版一致，题库来自同一份 GitHub JSON）
 
@@ -39,28 +45,63 @@ E 组长阅读额外字段：`format`、`instruction`、`question`、`passage`�
 
 ## utils API 契约（所有页面都按这个契约调用，不要改签名）
 
+### 云开发设置步骤（用户在开发者工具里做，代码已写好）
+1. 打开项目，在开发者工具顶部点「云开发」，创建一个环境（免费额度够用）。第一个创建的环境就是默认环境，代码里 `wx.cloud.init()` 不写 env ID，直接用它。
+2. 创建数据库集合：在云开发控制台 → 数据库 → 添加集合，集合名 `user_progress`，权限选「仅创建者可读写」（每条文档按 openid 存，只允许本人读写）。
+3. 部署 login 云函数：在开发者工具左侧文件树，右键 `cloudfunctions/login` →「上传并部署：云端安装依赖」。部署成功后点「云开发」→「云函数」确认 `login` 在列表里。
+4. 在小程序后台（mp.weixin.qq.com）确认服务器域名白名单里有 `https://raw.githubusercontent.com` 和 `https://cdn.jsdelivr.net`（题库用；Moji/OpenAI 的域名已不需要）。
+5. 验证：在「我的」页点「登录账号」，授权头像昵称后应显示「已登录」和「同步成功」。换一台设备登录同一微信号，做几道题后应能看到同一批答题记录和错题。
+6. 如果登录时提示「云开发未开通」，按上面 1–3 步检查：环境是否创建、login 是否部署、project.config.json 里 `cloudfunctionRoot` 是否为 `cloudfunctions/`。
+
+### utils/cloud.js（登录 + 同步存档，CommonJS）
+- `COLLECTION = 'user_progress'`（文档 ID = openid）。
+- `initCloud()` → bool：`wx.cloud.init()`（默认环境）；未开通时返回 false，静默降级纯本地。
+- `isCloudAvailable()` / `isLoggedIn()` / `getOpenid()`。
+- `login()` → Promise `{openid, synced}`：调 login 云函数拿 openid，成功后先拉云端合并、再推本地；`synced=false` 表示登录成功但首次同步失败（常见原因是还没建 `user_progress` 集合）。
+- `logout()`：只清本地登录态，不删本地/云端数据。
+- `requestUserProfile()` → Promise `{nickName, avatarUrl}`：必须由用户点按钮触发；拒绝也不影响登录。
+- `pushNow()` → Promise：立即把本地快照 `{answers, archivedIDs, language, userInfo, updatedAt}` 写到云端（`doc(openid).set()`，不存在时自动创建）。
+- `schedulePush()`：防抖 3 秒推送，作答/归档/改语言后调用。
+- `pull()` → Promise bool：拉云端文档并合并；文档不存在（第一次登录）按无云端数据处理。
+- `pullIfStale()`：5 分钟内拉过就跳过（首页 onShow 用）。
+- `syncNow()`：手动同步，先拉后推。
+- `getSyncStatus()` → `{cloudReady, loggedIn, lastSyncAt}`。
+- 合并策略：答题记录按 `answeredDate` 取较新的；归档取并集；语言只在本地是“跟随系统”时采用云端的；头像昵称只在本地没有时采用云端的。
+- 同步不碰题库：题库仍从 GitHub 拉（utils/bank.js）。
+
+### cloudfunctions/login（云函数，部署见上面步骤）
+- `index.js`：`wx-server-sdk` 的 `getWXContext()` 返回 `{openid, appid}`。
+- `package.json`：依赖 `wx-server-sdk ~2.6.3`。
+- `config.json`：`{"permissions": {"openapi": []}}`。
+
 ### utils/store.js（本地存储，wx.setStorageSync/getStorageSync）
 Storage keys（全部加 `jlpt.` 前缀）：
 - `jlpt.answers`：对象，questionID → `{selectedIndex, isCorrect, answeredDate(毫秒时间戳), setDate}`
 - `jlpt.archivedMistakeIDs`：数组（题号字符串）
-- `jlpt.aiConfig`：`{api, model, key}`（默认 api `https://api.openai.com/v1`，model `gpt-4o-mini`，key ``）
 - `jlpt.language`：`'system' | 'zhHans' | 'zhHant' | 'en' | 'ja' | 'ko'`（默认 `'system'`）
 - `jlpt.bankCache`：`{manifest, weeks: {filename: weekData}, updatedAt}` 或 null
 - `jlpt.papersCache`：`{questions, updatedAt}` 或 null
+- `jlpt.openid`：登录标识（字符串，未登录为空）
+- `jlpt.userInfo`：`{nickName, avatarUrl}` 或 null
+- `jlpt.lastSyncAt`：上次云同步成功的时间戳（毫秒），0 = 从未同步
 
 导出函数（CommonJS，`module.exports = {...}`）：
 - `getAnswers()` → 对象（没有返回 `{}`）
+- `setAnswers(obj)` → 整体替换答题记录（云同步合并后用）
 - `saveAnswer(question, selectedIndex)` → 存/覆盖一条答案，返回记录 `{selectedIndex, isCorrect, answeredDate, setDate}`
 - `getAnswer(questionID)` → 记录或 null
 - `getArchivedIDs()` → 数组
 - `setArchivedIDs(arr)`
 - `archiveMistake(questionID)` / `unarchiveMistake(questionID)` / `isArchived(questionID)` → bool
-- `getAIConfig()` → `{api, model, key}`（带默认值）
-- `saveAIConfig(cfg)`（cfg 为 `{api, model, key}`）
 - `getLanguage()` → 存储的语言码（默认 `'system'`）
 - `setLanguage(code)`
 - `getBankCache()` / `setBankCache(data)`
 - `getPapersCache()` / `setPapersCache(data)`
+- `getOpenid()` / `setOpenid(openid)` / `clearOpenid()`
+- `getUserInfo()` → `{nickName, avatarUrl}` 或 null
+- `setUserInfo(info)`（传 null 清除）
+- `getLastSyncAt()` → 毫秒时间戳（0 = 从未同步）
+- `setLastSyncAt(ts)`
 
 ### utils/date.js（日期，纯函数，不依赖 i18n）
 - `todayStr()` → 今天 `YYYY-MM-DD`（本地时区）
@@ -110,38 +151,11 @@ Storage keys（全部加 `jlpt.` 前缀）：
   - `weekdayNames()` → 返回当前语言的星期名数组（周日到周六），如中文 `['周日','周一',...]`、英文 `['Sun','Mon',...]`、日文 `['日','月',...]`、韩文 `['일','월',...]`、繁体 `['週日','週一',...]`。在 i18n.js 里硬编码这 5 套。
 - 注意：`t()` 要在每次调用时重新判定当前语言（不要模块加载时缓存死），这样改语言后页面 onShow 时重新取文案即生效。
 
-### utils/moji.js（Moji 查词）
-- `MOJI_BASE = 'https://api.mojidict.com/parse/functions'`
-- `MOJI_APP_ID = 'E62VyFVLMiW7kvbtVq3p'`
-- `searchWord(word)` → Promise，返回 `{candidates: [{targetId, word, reading, partOfSpeech, meaning, examples}]}`：
-  - POST `${MOJI_BASE}/search-all`，头 `Content-Type: application/json`、`X-Parse-Application-Id: MOJI_APP_ID`，体 `{"types":["102","103","106","431"],"text":"<word>"}`。
-  - 响应结构（按 iOS MojiAPIService）：`result` 里有搜索结果，取 `result` 下的 `searchResults` 或 `results`（以实际返回为准，兼容两种）；每个结果有 `targetId`（或 `objectId`）、`title`（词）、`pron`（读音）、`excerpt`（释义摘要）。先取 `result.searchResults`，没有则取 `result.results`，再没有则取 `result` 本身是数组的情况。
-  - 对每个候选调 `getWordDetail(targetId)` 拿详情（读音、词性、中文意思、例句），详情失败时用搜索结果的摘要兜底。
-  - 词为空或接口报错、无结果时 reject（调用方显示“未找到”并给 Moji 链接）。
-- `getWordDetail(targetId)` → Promise，返回 `{word, reading, partOfSpeech, meaning, examples}`：
-  - POST `${MOJI_BASE}/ui-union-apis-word`，体 `{"skipAccessories":false,"objectId":"<targetId>"}`。
-  - 从 `result` 里取：词（`word`/`title`）、读音（`pron`）、词性（`partOfSpeech` 或 `wordType`）、中文意思（`excerpt` 或 `means` 数组的第一条中文）、例句（`examples` 数组，取前 2 条，每条 `{ja, zh}` 或字符串）。
-  - 字段名以实际返回为准，做兼容处理（多个可能字段名都试一遍）。
-- `mojiWebUrl(word)` → `'https://www.mojidict.com/search/' + encodeURIComponent(word)`（查不到时给用户点开的链接）。
-- **不要做发音**：`tts-fetch` 匿名调用拿不到音频，不要做发音按钮。
-- **查词失败**：不要在卡片里重试；按 iOS 的决定，显示“未找到”并给「在 Moji 打开」链接（用 web-view 打开或复制链接）。
-
-### utils/ai.js（AI 解析，OpenAI 兼容）
-- 系统提示词：**原样**用 `~/workspace/jlpt-n2-ios/JLPTN2Practice/Models/AIService.swift` 里 `systemPrompt` 的全文（从“你是一位经验丰富的 JLPT N2 日语老师”到“复杂语法可适当放宽。”），不要改写、不要缩写。
-- 导出函数：
-  - `isConfigured()` → bool：store.js 的 aiConfig 三项（api、model、key）去空格后都非空。
-  - `ask(question, history=[])` → Promise，返回 AI 回答字符串：
-    - 读 store.js 的 aiConfig；未配置则 reject 一个 Error（message 用 i18n key `ai.error.notConfigured` 翻译后的文案）。
-    - POST `{api}/chat/completions`（api 去掉末尾 `/`），头 `Content-Type: application/json`、`Authorization: Bearer <key>`，体 `{model, messages: [{role:'system', content: SYSTEM_PROMPT}, ...history, {role:'user', content: question}], temperature: 0.3}`，超时 60 秒（wx.request 的 timeout: 60000）。
-    - 非 2xx 时 reject（message 含状态码，用 i18n key `ai.error.http` 格式化）。
-    - 返回空内容时 reject（`ai.error.empty`）。
-    - 解析失败时 reject（`ai.error.decode`）。
-  - `SYSTEM_PROMPT` → 导出系统提示词常量（供需要时引用）。
-
 ## App 结构
 
 ### project.config.json
-- `appid`: `"wx0000000000000000"`（占位符，用户稍后提供真实 AppID）
+- `appid`: `"wxbb0b58cd36a449df"`
+- `cloudfunctionRoot`: `"cloudfunctions/"`（云函数目录，部署 login 用）
 - `projectname`: `"JLPT N2 每日练习"`
 - 其他字段按微信开发者工具默认模板写（compileType: miniprogram，libVersion: 3.x，setting 里 es6、enhance、minified 等按默认）。
 
@@ -150,28 +164,26 @@ Storage keys（全部加 `jlpt.` 前缀）：
   - `pages/index/index`（今日）
   - `pages/mistakes/mistakes`（错题）
   - `pages/papers/papers`（真题）
-  - `pages/askai/askai`（问AI）
   - `pages/profile/profile`（我的）
   - `pages/practice/practice`（练习，非 tab 页）
   - `pages/archived/archived`（以往错题，非 tab 页）
-  - `pages/moji/moji`（查词，非 tab 页）
-- `window`：navigationBarTitleText `JLPT N2 每日练习`，navigationBarBackgroundColor `#ffffff`，navigationBarTextStyle `black`，backgroundColor `#f5f5f5`。
-- `tabBar`：5 个 tab，顺序 今日/错题/真题/问AI/我的，pagePath 对应上面 5 个 tab 页；文字用简体中文（tabBar 文字不支持运行时多语言，固定中文；页面内的标题用 i18n 翻译）。
+- `window`：navigationBarTitleText `JLPT N2 每日练习`，navigationBarBackgroundColor `#ffffff`，navigationBarTextStyle `black`，backgroundColor `#f6f7fb`。
+- `tabBar`：4 个 tab，顺序 今日/错题/真题/我的，pagePath 对应上面 4 个 tab 页；文字用简体中文（tabBar 文字不支持运行时多语言，固定中文；页面内的标题用 i18n 翻译）；`selectedColor` `#4f46e5`。
   - icon：用微信默认的占位即可，不用画图标——**但 tabBar 的 iconPath 必须指向真实存在的文件，否则打不开**。做法：tabBar 不写 iconPath/iconPath（只写文字），小程序支持无图标的 tabBar（只显示文字）。**不要引用不存在的图片文件**。
 - `sitemapLocation`: `sitemap.json`（建一个最简单的 sitemap.json，`{"desc": "...", "rules": [{"action": "allow", "page": "*"}]}`）。
 - 不要开 `lazyCodeLoading` 以外的复杂配置；`usingComponents` 为空即可。
 
 ### app.js
 - `globalData`：`bank`（题库对象，loadBank 的返回）、`papers`（真题对象）、`bankReady`（bool）。
-- `onLaunch`：读 storage 里的 bankCache/papersCache 到 globalData（若有）；然后异步 `loadBank()` 拉新题库（不阻塞启动），成功后更新 globalData；`loadPapers()` 同理（后台拉，失败不报错）。
+- `onLaunch`：先 `cloud.initCloud()`（未开通时静默降级）；读 storage 里的 bankCache/papersCache 到 globalData（若有）；然后异步 `loadBank()` 拉新题库（不阻塞启动），成功后更新 globalData；`loadPapers()` 同理（后台拉，失败不报错）；已登录时拉一次云端存档合并（`cloud.pull()`，静默失败），合并后重算错题角标。
 - 导出一个 `getApp()` 可用的方法：`ensureBank()` → Promise（保证 bank 已加载，返回 bank；若未加载则调 loadBank）。
 - 不要在 app.js 里做复杂逻辑，保持简单。
 
 ### app.wxss
-- 全局样式：页面背景 `#f5f5f5`；卡片白底、圆角 12rpx、阴影淡；主色用蓝色 `#2563eb`（按钮）；文字主色 `#1f2937`、次要 `#6b7280`。
+- 全局样式：页面背景 `#f6f7fb`；卡片白底、圆角 16rpx、细边框 + 淡阴影；主色用深蓝紫 `#4f46e5`（按钮、标签、进度条）；文字主色 `#1e293b`、次要 `#64748b`。
 - 日文用系统字体（`font-family` 里写 `-apple-system, "PingFang SC", "Hiragino Sans", "Noto Sans JP", sans-serif`，不要引 Klee One，小程序不方便内置字体）。
-- 深色模式：用 `@media (prefers-color-scheme: dark)` 做简单的深色适配（背景、卡片、文字颜色反转），不要搞太复杂，能看就行。
-- 定义几个通用 class：`.card`（白底卡片）、`.btn-primary`（主按钮）、`.btn-ghost`（次按钮）、`.muted`（次要文字）、`.tag`（小标签）。
+- 深色模式：用 `@media (prefers-color-scheme: dark)` 做深色适配（背景 `#0f172a`、卡片 `#1e293b`、文字反转）。
+- 定义几个通用 class：`.card`（白底卡片）、`.btn-primary`（主按钮）、`.btn-ghost`（次按钮）、`.btn-soft`（浅底按钮）、`.muted`（次要文字）、`.tag`（小标签）、`.section-title`（分区标题）、`.row`（左右分布的行）、`.empty`（空状态）、`.progress-track` / `.progress-fill`（进度条）、`.sk`（骨架屏）。
 
 ## 页面 SPEC（每个页面 4 个文件：.js/.wxml/.wxss/.json；.json 里至少写 `{}` 或 navigationBarTitleText）
 
@@ -180,6 +192,8 @@ Storage keys（全部加 `jlpt.` 前缀）：
 - 显示：今天日期（date.js formatFull + 星期名）、今天这套（组名，如 A+B）、已答 X/10、开始/继续练习按钮（跳 practice，传 `type=daily&date=<setDate>`）、查看结果与错题（跳 practice 结果或 mistakes）、统计卡片、去复习错题（跳 mistakes tab）。
 - 没有新题时（今天 setDate 没有题）：显示提示（i18n key `home.noNewToday`）。
 - 连续天数算法（复用 iOS）：从今天（或昨天，若今天还没练）往回数有答题记录的天数。
+- 日历：当月网格，表头星期名（i18n.weekdayNames），有题的日期可点（跳那天练习），有答题记录的日期下方打点，今天高亮；翻页限制在题库覆盖的月份内（最早一套 → 最晚一套），「回到本月」回今天所在月。
+- 同步状态行（hero 下方）：未开通云开发不显示；未登录显示「未登录，仅保存在本机」；已登录显示「上次同步 HH:MM」或「从未同步」；点整行跳「我的」页。已登录且超过 5 分钟没拉过时，onShow 先 `cloud.pullIfStale()` 再渲染。
 - 页面标题：用 i18n key `今日`。
 
 ### pages/practice（练习，非 tab 页）
@@ -189,10 +203,9 @@ Storage keys（全部加 `jlpt.` 前缀）：
 - 关键句高亮：显示解析时，按 SPEC 里的规则取 explanation 首个 `"..."` 引用句，在 passage/stem 里标淡蓝底（用 `<text>` 分段渲染：把 passage/stem 按关键句切成三段，中间一段加 class 标蓝底）。
 - 导航：上一题/下一题按钮；题号跳转（宫格，显示每题状态：答对绿/答错红/未答灰，点宫格跳题）；「看结果」按钮（全部答完后可用，或随时可点——按 iOS：全部答完才显示“看结果”，但也可以随时看；简单起见：随时可点，看结果页只统计已答的）。
 - 结果页（同一页面内切换显示，不另建页面）：答对 X/Y 题、难度加权百分制估分（按 SPEC 计分）、按 JLPT 换算思路的说明（i18n key）、「重做错题」按钮（跳 mistakes）、「回到今日页」/「回到真题」按钮（按 type 决定）。
-- Moji 查词入口：每道题卡片下方放一个「查词」按钮（i18n key 用 `Moji 辞书` 或 `查词`），点开跳到 moji 页（可输入词查）；词汇题（B 组）的选项支持长按查词（`bindlongpress`，用该选项文本跳 moji 页并自动查）。
-- 「问AI」按钮：解析下方放一个「问AI」按钮，点后跳到 askai 页并预填该题的题干（stem）文本（用 `wx.navigateTo` 传参，文本用 `encodeURIComponent`）。
+- 选项：答后正确项标 ✓（绿）、选错项标 ✗（红），其余变淡；字母圈平时显示 A/B/C/D。
 - **不做高亮/划线标记**（小程序限制，v1 不做）。
-- 状态：用 `answers` 里已有的答案初始化（某题已答过则直接显示判对错+解析）；答题后调 `store.saveAnswer` 保存。
+- 状态：用 `answers` 里已有的答案初始化（某题已答过则直接显示判对错+解析）；答题后调 `store.saveAnswer` 保存，并调 `cloud.schedulePush()`（已登录时防抖同步上云）。
 - 页面标题：`练习`（或按 type 显示 `练习结果`/`真题结果` 在结果态）。
 
 ### pages/mistakes（错题，tab 页）
@@ -218,28 +231,13 @@ Storage keys（全部加 `jlpt.` 前缀）：
 - 页脚说明（i18n key `papers.footer`）。
 
 ### pages/profile（我的，tab 页）
-- 账号 Section：`登录账号` + `即将上线`（占位）。
+- 账号 Section：头像（`wx.getUserProfile` 拿到的 avatarUrl，没有时显示昵称首字）+ 昵称（未登录显示「登录账号」）；未登录时主按钮「登录账号」，已登录时次按钮「退出登录」（确认框提示退出后仅保存在本机）。登录流程：先 `cloud.requestUserProfile()`（用户拒绝也不影响登录），再 `cloud.login()`；未开通云开发时弹框提示按「云开发设置步骤」检查。
+- 云同步 Section：状态行（已登录/未登录）、上次同步时间（已登录时显示）、说明文字（未开通时显示 `cloud.notEnabled`，未登录时显示 `cloud.desc`）、「立即同步」按钮（调 `cloud.syncNow()`，未登录时禁用）。同步成功/失败用 toast + 结果行显示。
 - 错题 Section：`以往错题`入口（带题数，`archived.count` 格式化），跳 archived 页。
-- AI解析 Section：状态（`已配置`/`未配置`）、API 输入框、模型输入框、密钥输入框（password 类型）、保存按钮（调 store.saveAIConfig）；说明文字（i18n key，复用 iOS 的长说明，但把“钥匙串”改成“只存在本机，不会上传”——**注意**：i18n-core.json 里的那条长说明原文提到“钥匙串”，小程序没有钥匙串；profile 页的说明文字直接写小程序版：`API 须为 OpenAI 兼容格式（/chat/completions）。密钥只存在本机，不会上传到题库或任何服务器。`，用这个简版，不用 i18n key）。
-- 语言 Section：Picker（`跟随系统/简体中文/繁體中文/English/日本語/한국어`，用 i18n.LANGUAGES 的 name），绑定 store 的 language；改完立即生效（调用各页 onShow 刷新文案；同时调 `wx.reLaunch` 到 index 页或提示用户切页后生效——简单起见：改完后 `wx.showToast` 提示，并立即刷新本页文案）。
-- 词典 Section：只写一行说明（不用选择器）：`查词统一用 Moji 辞书。小程序没有 Apple 系统词典。`（用 i18n key `Moji 辞书` 拼一句，或直接写中文；为简单起见，这行说明直接写死中文，不走 i18n）。
+- 语言 Section：Picker（`跟随系统/简体中文/繁體中文/English/日本語/한국어`，用 i18n.LANGUAGES 的 name），绑定 store 的 language；改完立即生效（调用各页 onShow 刷新文案；同时调 `wx.showToast` 提示，并立即刷新本页文案），并调 `cloud.schedulePush()` 把语言选择同步上云。
 - 题库同步 Section：每日题库（共 X 套 · Y 题）、真题（共 X 场 · Y 题）、来源（`GitHub 远程同步` / 缓存 / 内置）、立即同步按钮（调 loadBank(true) + loadPapers(true)，显示结果文案：`sync.updated` / `sync.unchanged` / `sync.networkFailed` / `sync.githubUnreachable`）。
 - 关于 Section：版本 `1.0.0`、题库 `GitHub 远程同步`。
 - 页面标题：`我的`。
-
-### pages/askai（问AI，tab 页）
-- 对话界面：消息列表（用户提问在右、AI 回答在左），输入框 + 发送按钮。
-- 未配置时：显示提示（i18n key `还没设置 AI...`）+ 「去设置」按钮（跳 profile 页）。
-- 发送：调 `ai.ask(question, history)`，显示 loading（`AI 思考中…`），返回后追加 AI 回答；报错时显示错误文案（`askai.error` 格式化）。
-- 预填：支持页面参数 `prefill`（encodeURIComponent 编码的文本），onLoad 时填入输入框并自动聚焦（focus）。
-- 空状态说明：显示 i18n 的两条说明（工具栏问AI的说明 + AI 回答仅供参考）。
-- 历史不持久化（只存本页内存）。
-
-### pages/moji（查词，非 tab 页）
-- 输入框 + 搜索按钮；支持页面参数 `word`（自动查该词）。
-- 查 Moji：调 `moji.searchWord(word)`，显示卡片（词、读音、词性、中文意思、例句）；多候选时顶部可切换（候选词 chips）。
-- 查不到：显示提示（i18n key `moji.notFound` / `Moji辞書里没有这个词...`）+ 「在 Moji 打开」按钮（用 `wx.navigateTo` 打开 web-view——**注意**：web-view 需要在 app.json 里配一个 webview 页；简单起见，用 `wx.setClipboardData` 复制 Moji 链接并提示用户在浏览器打开，或者直接 `wx.navigateTo` 到一个 `pages/webview` 页。**不要建 webview 页**（会增加复杂度）；用复制链接 + 提示的方式：点「在 Moji 打开」时 `wx.setClipboardData({data: mojiWebUrl(word)})` 并 toast 提示“链接已复制，去浏览器打开”。）
-- 长按选项查词从 practice 页跳过来时，moji 页 onLoad 读 `word` 参数自动搜索。
 
 ## 通用规范
 - 所有 JS 用 CommonJS（`require` / `module.exports`），不要用 ES6 import（小程序原生支持 CommonJS）。
