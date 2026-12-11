@@ -4,6 +4,7 @@ var store = require('../../utils/store.js');
 var bank = require('../../utils/bank.js');
 var dateUtil = require('../../utils/date.js');
 var i18n = require('../../utils/i18n.js');
+var cloud = require('../../utils/cloud.js');
 
 // 毫秒时间戳 -> YYYY-MM-DD（本地时区），再交给 date.formatMonthDay
 function _dateStrFromTs(ts) {
@@ -29,7 +30,8 @@ Page({
     items: [],
     emptyTitle: '',
     emptyDesc: '',
-    archiveText: ''
+    archiveText: '',
+    ctaText: ''
   },
 
   onShow: function () {
@@ -37,7 +39,8 @@ Page({
     this.setData({
       emptyTitle: i18n.t('暂无错题'),
       emptyDesc: i18n.t('答错的题目会出现在这里，方便随时回顾。'),
-      archiveText: i18n.t('移出错题')
+      archiveText: i18n.t('移出错题'),
+      ctaText: i18n.t('开始练习')
     });
     this._refresh();
   },
@@ -94,9 +97,15 @@ Page({
     var id = e.currentTarget.dataset.id;
     store.archiveMistake(id);
     getApp().updateMistakeBadge();
+    cloud.schedulePush();
     var items = this.data.items.filter(function (it) {
       return it.id !== id;
     });
     this.setData({ items: items });
+  },
+
+  // 空状态 CTA：回今日页开始练习
+  goToday: function () {
+    wx.switchTab({ url: '/pages/index/index' });
   }
 });
