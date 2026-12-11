@@ -1,0 +1,109 @@
+<!-- pages/practice/practice.wxml — 练习（非 tab 页） -->
+<view class="page">
+
+  <!-- 加载中 -->
+  <view wx:if="{{loading}}" class="card muted">…</view>
+
+  <!-- 没有题目 -->
+  <view wx:if="{{!loading && empty}}" class="card">
+    <text>{{txt.emptyBank}}</text>
+  </view>
+
+  <!-- ===== 题目态 ===== -->
+  <view wx:if="{{!loading && !empty && !showResult && cur}}">
+
+    <!-- 题头：第 X 题 / 共 Y 题 + 组名 -->
+    <view class="card q-head">
+      <text class="q-num">{{cur.numberText}} / {{cur.total}}</text>
+      <text class="tag">{{cur.group}} · {{cur.groupName}}</text>
+      <text class="q-cat muted">{{cur.categoryName}}</text>
+    </view>
+
+    <!-- 长文章（E 组有 passage 时先显示 passage） -->
+    <view wx:if="{{cur.hasPassage}}" class="card passage">
+      <text wx:for="{{cur.passageSegs}}" wx:key="index" class="{{item.highlight ? 'key-hl' : ''}}">{{item.text}}</text>
+    </view>
+
+    <!-- 题干 -->
+    <view class="card stem">
+      <text wx:for="{{cur.stemSegs}}" wx:key="index" class="{{item.highlight ? 'key-hl' : ''}}">{{item.text}}</text>
+    </view>
+
+    <!-- 选项（4 个按钮；B 组长按查词） -->
+    <view class="card options">
+      <view wx:for="{{cur.options}}" wx:key="index"
+        class="option {{item.cls}}"
+        data-idx="{{index}}"
+        data-word="{{item.text}}"
+        bindtap="onSelectOption"
+        bindlongpress="onOptionLongpress">
+        <text class="opt-letter">{{['A','B','C','D'][index]}}</text>
+        <text class="opt-text">{{item.text}}</text>
+      </view>
+    </view>
+
+    <!-- 判对错反馈 + 解析（答后展开） -->
+    <view wx:if="{{cur.answered}}" class="card explanation">
+      <text class="feedback {{cur.isCorrect ? 'feedback-correct' : 'feedback-wrong'}}">{{cur.feedback}}</text>
+      <text class="exp-title">{{txt.explanation}}</text>
+      <text class="exp-body">{{cur.explanation}}</text>
+      <button class="btn-ghost btn-gap" bindtap="onAskAI">{{txt.askAI}}</button>
+    </view>
+
+    <!-- 查词入口 + 单题重做 -->
+    <view class="card actions">
+      <button class="btn-ghost" bindtap="onOpenMoji">{{txt.moji}}</button>
+      <button wx:if="{{type === 'single' && cur.answered}}" class="btn-ghost btn-gap" bindtap="onRedoSingle">{{txt.redoSingle}}</button>
+    </view>
+
+    <!-- 导航：上一题 / 题号跳转 / 下一题 -->
+    <view class="card nav-row">
+      <button class="btn-ghost nav-btn {{currentIndex === 0 ? 'nav-disabled' : ''}}" bindtap="onPrev">{{txt.prev}}</button>
+      <button class="btn-ghost nav-btn" bindtap="onToggleGrid">{{txt.jump}}</button>
+      <button class="btn-ghost nav-btn {{currentIndex === cur.total - 1 ? 'nav-disabled' : ''}}" bindtap="onNext">{{txt.next}}</button>
+    </view>
+
+    <!-- 题号跳转宫格（默认收起） -->
+    <view wx:if="{{showGrid}}" class="card grid">
+      <view wx:for="{{gridItems}}" wx:key="index"
+        class="grid-item {{item.cls}} {{item.current ? 'grid-current' : ''}}"
+        data-index="{{item.index}}"
+        bindtap="onJumpTo">{{item.num}}</view>
+    </view>
+
+    <!-- 看结果（随时可点） -->
+    <view class="card">
+      <button class="btn-primary" bindtap="onShowResults">{{txt.seeResult}}</button>
+    </view>
+  </view>
+
+  <!-- ===== 结果态（同一页内切换） ===== -->
+  <view wx:if="{{!loading && !empty && showResult && result}}">
+    <view class="card result-head">
+      <text class="result-score">{{result.scoreText}}</text>
+      <text class="result-correct">{{result.correctText}}</text>
+      <text wx:if="{{result.perfect}}" class="result-perfect">{{txt.perfect}}</text>
+      <text class="result-note muted">{{txt.resultNote}}</text>
+    </view>
+
+    <!-- 错题回顾：点某题回到该题 -->
+    <view wx:if="{{result.wrongList.length > 0}}" class="card">
+      <text class="review-title">{{result.wrongTitle}}</text>
+      <view wx:for="{{result.wrongList}}" wx:key="index"
+        class="review-item"
+        data-index="{{item.index}}"
+        bindtap="onReviewJump">
+        <text class="review-num">{{item.num}}</text>
+        <text class="review-stem">{{item.shortStem}}</text>
+      </view>
+    </view>
+
+    <view class="card result-actions">
+      <button class="btn-primary" bindtap="onRedoMistakes">{{txt.redoMistakes}}</button>
+      <button wx:if="{{type === 'daily'}}" class="btn-ghost btn-gap" bindtap="onBack">{{txt.backToday}}</button>
+      <button wx:if="{{type === 'paper'}}" class="btn-ghost btn-gap" bindtap="onBack">{{txt.backPapers}}</button>
+      <button wx:if="{{type === 'single'}}" class="btn-ghost btn-gap" bindtap="onBack">{{txt.close}}</button>
+    </view>
+  </view>
+
+</view>
