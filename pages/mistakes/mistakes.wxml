@@ -1,7 +1,10 @@
-<view class="container">
+<!-- pages/mistakes/mistakes.wxml — 错题 -->
+<view class="page">
   <view wx:if="{{items.length === 0}}" class="empty card">
+    <view class="empty-icon">✓</view>
     <text class="empty-title">{{emptyTitle}}</text>
-    <text class="empty-desc muted">{{emptyDesc}}</text>
+    <text class="empty-desc">{{emptyDesc}}</text>
+    <button class="btn-primary empty-cta" bindtap="goToday">{{ctaText}}</button>
   </view>
   <view wx:else>
     <view class="item card" wx:for="{{items}}" wx:key="id" bindtap="onTapItem" data-id="{{item.id}}">
@@ -10,7 +13,9 @@
         <text class="item-date muted">{{item.dateText}}</text>
       </view>
       <text class="item-title">{{item.title}}</text>
-      <button class="btn-ghost archive-btn" catchtap="onArchive" data-id="{{item.id}}">{{archiveText}}</button>
+      <view class="item-foot">
+        <button class="btn-soft archive-btn" catchtap="onArchive" data-id="{{item.id}}">{{archiveText}}</button>
+      </view>
     </view>
   </view>
 </view>
