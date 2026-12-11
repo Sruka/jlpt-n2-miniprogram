@@ -1,0 +1,122 @@
+/* pages/askai/askai.wxss — 问AI */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  box-sizing: border-box;
+}
+
+.notice {
+  margin-top: 20rpx;
+}
+
+.notice-text {
+  display: block;
+  line-height: 1.7;
+  margin-bottom: 24rpx;
+}
+
+.msg-list {
+  flex: 1;
+  min-height: 0;
+  padding: 10rpx 20rpx;
+  box-sizing: border-box;
+}
+
+.empty-line {
+  display: block;
+  line-height: 1.8;
+  margin-bottom: 12rpx;
+}
+
+.msg-row {
+  display: flex;
+  margin: 16rpx 0;
+}
+
+.msg-row-user {
+  justify-content: flex-end;
+}
+
+.msg-row-ai {
+  justify-content: flex-start;
+}
+
+.bubble {
+  max-width: 80%;
+  padding: 20rpx 24rpx;
+  border-radius: 16rpx;
+  font-size: 28rpx;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.bubble-user {
+  background-color: #2563eb;
+  color: #ffffff;
+  border-bottom-right-radius: 4rpx;
+}
+
+.bubble-ai {
+  background-color: #ffffff;
+  color: #1f2937;
+  border-bottom-left-radius: 4rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.06);
+}
+
+.bubble-error {
+  background-color: #fef2f2;
+  color: #b91c1c;
+  border: 2rpx solid #fecaca;
+}
+
+.input-bar {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 16rpx 20rpx calc(16rpx + env(safe-area-inset-bottom));
+  background-color: #ffffff;
+  border-top: 2rpx solid #e5e7eb;
+}
+
+.input-box {
+  flex: 1;
+  min-width: 0;
+  background-color: #f9fafb;
+  border: 2rpx solid #e5e7eb;
+  border-radius: 999rpx;
+  padding: 16rpx 24rpx;
+  font-size: 28rpx;
+}
+
+.send-btn {
+  flex-shrink: 0;
+  padding: 14rpx 32rpx;
+}
+
+.btn-disabled {
+  opacity: 0.6;
+}
+
+@media (prefers-color-scheme: dark) {
+  .bubble-ai {
+    background-color: #1f2937;
+    color: #f3f4f6;
+  }
+  .bubble-error {
+    background-color: #450a0a;
+    color: #fca5a5;
+    border-color: #7f1d1d;
+  }
+  .input-bar {
+    background-color: #1f2937;
+    border-top-color: #374151;
+  }
+  .input-box {
+    background-color: #111827;
+    border-color: #374151;
+    color: #f3f4f6;
+  }
+}
