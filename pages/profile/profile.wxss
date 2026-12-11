@@ -1,59 +1,60 @@
 /* pages/profile/profile.wxss — 我的 */
 
-.page {
-  padding-bottom: 40rpx;
+/* 账号 */
+.account-card {
+  padding-bottom: 28rpx;
 }
 
-.section-title {
-  font-size: 30rpx;
-  font-weight: bold;
-  margin-bottom: 16rpx;
-}
-
-.row {
+.account-row {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 14rpx 0;
+  gap: 24rpx;
+  margin-top: 8rpx;
 }
 
-.row + .row {
-  border-top: 2rpx solid #f3f4f6;
+.avatar,
+.avatar-img {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
-.tap:active {
-  opacity: 0.6;
+.avatar {
+  background-color: #eef2ff;
+  color: #4f46e5;
+  font-size: 40rpx;
+  font-weight: 700;
+  line-height: 96rpx;
+  text-align: center;
+}
+
+.account-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.account-name {
+  font-size: 34rpx;
+  font-weight: 700;
+}
+
+.account-sub {
+  font-size: 26rpx;
+  margin-top: 6rpx;
+  line-height: 1.5;
 }
 
 .status-ok {
   color: #16a34a;
   font-size: 26rpx;
-}
-
-.field {
-  margin: 16rpx 0;
-}
-
-.field-label {
-  display: block;
-  font-size: 26rpx;
-  color: #6b7280;
-  margin-bottom: 8rpx;
-}
-
-.field-input {
-  width: 100%;
-  box-sizing: border-box;
-  background-color: #f9fafb;
-  border: 2rpx solid #e5e7eb;
-  border-radius: 12rpx;
-  padding: 18rpx 20rpx;
-  font-size: 28rpx;
+  font-weight: 600;
 }
 
 .note {
   display: block;
-  margin-top: 20rpx;
+  margin-top: 16rpx;
   line-height: 1.7;
 }
 
@@ -61,17 +62,12 @@
   white-space: pre-line;
 }
 
-.btn-disabled {
-  opacity: 0.6;
-}
-
 @media (prefers-color-scheme: dark) {
-  .row + .row {
-    border-top-color: #374151;
+  .avatar {
+    background-color: #312e81;
+    color: #c7d2fe;
   }
-  .field-input {
-    background-color: #111827;
-    border-color: #374151;
-    color: #f3f4f6;
+  .status-ok {
+    color: #4ade80;
   }
 }
