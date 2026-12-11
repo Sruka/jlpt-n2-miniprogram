@@ -1,0 +1,59 @@
+<!-- pages/index/index.wxml — 今日（tab 页） -->
+<view class="page">
+  <!-- 今天日期 + 今天这套 -->
+  <view class="card head-card">
+    <view class="date-line">
+      <text class="date">{{dateLabel}}</text>
+      <text class="weekday">{{weekdayLabel}}</text>
+    </view>
+    <view wx:if="{{hasToday}}" class="today-info">
+      <text class="tag">{{groupLabel}}</text>
+      <text class="count">{{todayCountText}}</text>
+    </view>
+    <view wx:if="{{hasToday}}" class="answered-line">
+      <text>{{answeredText}}</text>
+    </view>
+    <view wx:if="{{!hasToday && !loading}}" class="no-new muted">{{noNewTip}}</view>
+    <view wx:if="{{loading}}" class="muted">…</view>
+  </view>
+
+  <!-- 开始 / 继续练习 -->
+  <view class="card" wx:if="{{hasToday}}">
+    <button class="btn-primary" bindtap="onStartPractice">
+      {{answered > 0 ? txt.continue : txt.start}}
+    </button>
+    <button class="btn-ghost btn-gap" bindtap="onViewResults">{{txt.viewResults}}</button>
+  </view>
+
+  <!-- 统计卡片 -->
+  <view class="card">
+    <view class="stat-row">
+      <view class="stat">
+        <text class="stat-num">{{streak}}</text>
+        <text class="stat-label">{{txt.streakLabel}}</text>
+      </view>
+      <view class="stat">
+        <text class="stat-num">{{totalDays}}</text>
+        <text class="stat-label">{{txt.totalDaysLabel}}</text>
+      </view>
+      <view class="stat">
+        <text class="stat-num">{{totalAccuracy === null ? txt.noPractice : totalAccuracy + '%'}}</text>
+        <text class="stat-label">{{txt.accuracyLabel}}</text>
+      </view>
+    </view>
+    <view class="group-stats">
+      <view class="group-row" wx:for="{{groupStats}}" wx:key="group">
+        <text class="group-name">{{item.group}} · {{item.name}}</text>
+        <text class="group-pct">{{item.label}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 去复习错题 -->
+  <view class="card">
+    <button class="btn-ghost" bindtap="onReviewMistakes">{{txt.reviewMistakes}}</button>
+  </view>
+
+  <!-- 题库脚注 -->
+  <view class="footnote muted" wx:if="{{bankFootnote}}">{{bankFootnote}}</view>
+</view>
