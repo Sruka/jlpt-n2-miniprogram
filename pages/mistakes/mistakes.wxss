@@ -1,0 +1,51 @@
+/* pages/mistakes/mistakes.wxss */
+
+.container {
+  padding: 8rpx 0 32rpx;
+}
+
+button::after {
+  border: none;
+}
+
+/* 空状态 */
+.empty {
+  text-align: center;
+  padding: 80rpx 28rpx;
+}
+.empty-title {
+  display: block;
+  font-size: 32rpx;
+  font-weight: 600;
+  margin-bottom: 16rpx;
+}
+.empty-desc {
+  display: block;
+}
+
+/* 列表项 */
+.item {
+  display: flex;
+  flex-direction: column;
+}
+.item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12rpx;
+}
+.item-date {
+  font-size: 24rpx;
+}
+.item-title {
+  font-size: 30rpx;
+  line-height: 1.6;
+  margin-bottom: 20rpx;
+}
+.archive-btn {
+  align-self: flex-end;
+  font-size: 26rpx;
+  padding: 8rpx 28rpx;
+  line-height: 1.6;
+  margin: 0;
+}
