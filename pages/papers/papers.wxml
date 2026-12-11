@@ -1,0 +1,22 @@
+<view class="container">
+  <view class="sync-row card">
+    <button class="btn-primary sync-btn" bindtap="onSync" disabled="{{syncing}}">{{syncText}}</button>
+    <text wx:if="{{syncMsg}}" class="sync-msg muted">{{syncMsg}}</text>
+  </view>
+
+  <view wx:if="{{sessions.length === 0}}" class="empty card">
+    <text class="empty-title">{{emptyTitle}}</text>
+    <text class="empty-desc muted">{{emptyDesc}}</text>
+  </view>
+
+  <view wx:else>
+    <view class="item card" wx:for="{{sessions}}" wx:key="setDate" bindtap="onTapSession" data-date="{{item.setDate}}">
+      <view class="item-head">
+        <text class="item-name">{{item.name}}</text>
+        <text class="item-status {{item.status}}">{{item.statusText}}</text>
+      </view>
+      <text class="item-count muted">{{item.countText}}</text>
+    </view>
+    <text class="footer muted">{{footerText}}</text>
+  </view>
+</view>
