@@ -1,0 +1,227 @@
+/* pages/practice/practice.wxss — 练习 */
+.page {
+  padding-bottom: 40rpx;
+}
+
+.btn-gap {
+  margin-top: 20rpx;
+}
+
+/* 题头 */
+.q-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.q-num {
+  font-size: 30rpx;
+  font-weight: bold;
+}
+
+.q-cat {
+  width: 100%;
+}
+
+/* 长文章与题干 */
+.passage,
+.stem {
+  line-height: 1.9;
+  white-space: pre-wrap;
+}
+
+/* 关键句高亮：淡蓝底 */
+.key-hl {
+  background-color: #dbeafe;
+  border-radius: 4rpx;
+}
+
+/* 选项 */
+.options .option {
+  display: flex;
+  align-items: flex-start;
+  gap: 16rpx;
+  padding: 24rpx 20rpx;
+  margin-bottom: 16rpx;
+  border: 2rpx solid #e5e7eb;
+  border-radius: 12rpx;
+  background-color: #ffffff;
+  line-height: 1.6;
+}
+
+.options .option:last-child {
+  margin-bottom: 0;
+}
+
+.options .opt-letter {
+  flex-shrink: 0;
+  width: 44rpx;
+  height: 44rpx;
+  line-height: 44rpx;
+  text-align: center;
+  border-radius: 50%;
+  background-color: #eff6ff;
+  color: #2563eb;
+  font-size: 26rpx;
+  font-weight: bold;
+}
+
+/* 答后状态：对的绿、错的红、其余变淡 */
+.opt-correct {
+  border-color: #16a34a !important;
+  background-color: #f0fdf4 !important;
+}
+
+.opt-correct .opt-letter {
+  background-color: #16a34a;
+  color: #ffffff;
+}
+
+.opt-wrong {
+  border-color: #dc2626 !important;
+  background-color: #fef2f2 !important;
+}
+
+.opt-wrong .opt-letter {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+.opt-dim {
+  opacity: 0.55;
+}
+
+/* 解析 */
+.explanation .feedback {
+  display: block;
+  font-size: 30rpx;
+  font-weight: bold;
+  margin-bottom: 16rpx;
+}
+
+.feedback-correct {
+  color: #16a34a;
+}
+
+.feedback-wrong {
+  color: #dc2626;
+}
+
+.explanation .exp-title {
+  display: block;
+  font-size: 26rpx;
+  color: #6b7280;
+  margin-bottom: 8rpx;
+}
+
+.explanation .exp-body {
+  display: block;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+/* 导航 */
+.nav-row {
+  display: flex;
+  gap: 16rpx;
+}
+
+.nav-row .nav-btn {
+  flex: 1;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.nav-disabled {
+  opacity: 0.4;
+}
+
+/* 题号宫格 */
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.grid-item {
+  width: 84rpx;
+  height: 84rpx;
+  line-height: 84rpx;
+  text-align: center;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  background-color: #f3f4f6;
+  color: #6b7280;
+}
+
+.grid-correct {
+  background-color: #16a34a;
+  color: #ffffff;
+}
+
+.grid-wrong {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+.grid-current {
+  outline: 4rpx solid #2563eb;
+  outline-offset: 2rpx;
+}
+
+/* 结果态 */
+.result-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12rpx;
+  text-align: center;
+}
+
+.result-score {
+  font-size: 56rpx;
+  font-weight: bold;
+  color: #2563eb;
+}
+
+.result-correct {
+  font-size: 30rpx;
+}
+
+.result-perfect {
+  font-size: 30rpx;
+  color: #16a34a;
+  font-weight: bold;
+}
+
+.result-note {
+  white-space: pre-wrap;
+  text-align: center;
+  line-height: 1.7;
+}
+
+.review-title {
+  display: block;
+  font-size: 30rpx;
+  font-weight: bold;
+  margin-bottom: 12rpx;
+}
+
+.review-item {
+  display: flex;
+  gap: 16rpx;
+  padding: 16rpx 0;
+  border-top: 2rpx solid #f3f4f6;
+  line-height: 1.6;
+}
+
+.review-num {
+  flex-shrink: 0;
+  color: #dc2626;
+  font-weight: bold;
+}
+
+.review-stem {
+  color: #374151;
+}
