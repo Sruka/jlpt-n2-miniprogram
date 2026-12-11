@@ -1,0 +1,45 @@
+<!-- pages/moji/moji.wxml — 查词 -->
+<view class="page">
+
+  <!-- 输入框 + 搜索按钮 -->
+  <view class="search-row">
+    <input class="search-input" value="{{word}}" bindinput="onInput" placeholder="{{txt.placeholder}}" confirm-type="search" bindconfirm="onSearchTap" />
+    <view class="btn-primary search-btn" bindtap="onSearchTap">{{txt.searchBtn}}</view>
+  </view>
+
+  <!-- 搜索中 -->
+  <view wx:if="{{searching}}" class="card status-line">
+    <text class="muted">{{searchStatus}}</text>
+  </view>
+
+  <!-- 多候选切换 -->
+  <view wx:if="{{candidates.length > 1}}" class="chips">
+    <view wx:for="{{candidates}}" wx:key="targetId" class="chip {{index === selectedIndex ? 'chip-active' : ''}}" data-index="{{index}}" bindtap="onSelectCandidate">
+      <text>{{item.word}}</text>
+    </view>
+  </view>
+
+  <!-- 词条卡片 -->
+  <view wx:if="{{current}}" class="card">
+    <text class="word">{{current.word}}</text>
+    <text wx:if="{{current.reading}}" class="reading">{{current.reading}}</text>
+    <text wx:if="{{current.partOfSpeech}}" class="tag pos">{{current.partOfSpeech}}</text>
+    <text wx:if="{{current.meaning}}" class="meaning">{{current.meaning}}</text>
+    <view wx:if="{{current.examples && current.examples.length}}" class="examples">
+      <text class="examples-title">{{txt.examples}}</text>
+      <view wx:for="{{current.examples}}" wx:key="index" class="example">
+        <text class="example-ja">{{item.ja}}</text>
+        <text wx:if="{{item.zh}}" class="muted example-zh">{{item.zh}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 查不到 -->
+  <view wx:if="{{notFound && !searching}}" class="card not-found">
+    <text class="not-found-title">{{notFoundText}}</text>
+    <text class="muted not-found-desc">{{txt.notFoundLong}}</text>
+    <view class="btn-primary" bindtap="onOpenInMoji">{{txt.openInMoji}}</view>
+    <view class="btn-ghost retry-btn" bindtap="onRetry">{{txt.retry}}</view>
+  </view>
+
+</view>
