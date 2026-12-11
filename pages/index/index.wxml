@@ -1,24 +1,39 @@
 <!-- pages/index/index.wxml — 今日（tab 页） -->
 <view class="page">
-  <!-- 今天日期 + 今天这套 -->
-  <view class="card head-card">
-    <view class="date-line">
-      <text class="date">{{dateLabel}}</text>
-      <text class="weekday">{{weekdayLabel}}</text>
+
+  <!-- 今日任务 -->
+  <view class="hero">
+    <view wx:if="{{loading}}">
+      <view class="sk sk-line"></view>
+      <view class="sk sk-line sk-short"></view>
     </view>
-    <view wx:if="{{hasToday}}" class="today-info">
-      <text class="tag">{{groupLabel}}</text>
-      <text class="count">{{todayCountText}}</text>
+    <view wx:else>
+      <view class="hero-date">
+        <text class="hero-date-text">{{dateLabel}}</text>
+        <text class="hero-weekday">{{weekdayLabel}}</text>
+      </view>
+      <view wx:if="{{hasToday}}" class="hero-info">
+        <text class="hero-tag">{{groupLabel}}</text>
+        <text class="hero-count">{{todayCountText}}</text>
+      </view>
+      <view wx:if="{{hasToday}}" class="hero-progress">
+        <view class="progress-track hero-track">
+          <view class="progress-fill hero-fill" style="width:{{answeredPct}}%"></view>
+        </view>
+        <text class="hero-answered">{{answeredText}}</text>
+      </view>
+      <view wx:if="{{!hasToday}}" class="hero-none">{{noNewTip}}</view>
     </view>
-    <view wx:if="{{hasToday}}" class="answered-line">
-      <text>{{answeredText}}</text>
-    </view>
-    <view wx:if="{{!hasToday && !loading}}" class="no-new muted">{{noNewTip}}</view>
-    <view wx:if="{{loading}}" class="muted">…</view>
+  </view>
+
+  <!-- 同步状态（未开通云开发时不显示） -->
+  <view wx:if="{{syncLine}}" class="sync-line" bindtap="goProfile">
+    <text>☁ {{syncLine}}</text>
+    <text class="sync-arrow">›</text>
   </view>
 
   <!-- 开始 / 继续练习 -->
-  <view class="card" wx:if="{{hasToday}}">
+  <view class="card cta-card" wx:if="{{hasToday}}">
     <button class="btn-primary" bindtap="onStartPractice">
       {{answered > 0 ? txt.continue : txt.start}}
     </button>
@@ -43,15 +58,45 @@
     </view>
     <view class="group-stats">
       <view class="group-row" wx:for="{{groupStats}}" wx:key="group">
-        <text class="group-name">{{item.group}} · {{item.name}}</text>
+        <view class="group-left">
+          <text class="group-name">{{item.group}} · {{item.name}}</text>
+          <view class="progress-track group-bar">
+            <view class="progress-fill" style="width:{{item.pct === null ? 0 : item.pct}}%"></view>
+          </view>
+        </view>
         <text class="group-pct">{{item.label}}</text>
       </view>
     </view>
   </view>
 
+  <!-- 日历 -->
+  <view class="card">
+    <view class="cal-head">
+      <view class="cal-nav {{!canPrev ? 'cal-nav-disabled' : ''}}" bindtap="onCalPrev">‹</view>
+      <text class="cal-title">{{calTitle}}</text>
+      <view class="cal-nav {{!canNext ? 'cal-nav-disabled' : ''}}" bindtap="onCalNext">›</view>
+    </view>
+    <view class="cal-weekdays">
+      <text wx:for="{{calWeekdays}}" wx:key="index" class="cal-wd">{{item}}</text>
+    </view>
+    <view class="cal-grid">
+      <view wx:for="{{calDays}}" wx:key="index"
+        class="cal-cell {{item.blank ? 'cal-blank' : ''}} {{item.isToday ? 'cal-today' : ''}} {{item.hasSet ? 'cal-has' : 'cal-none'}}"
+        data-date="{{item.dateStr}}"
+        bindtap="onCalTap">
+        <text class="cal-num">{{item.day}}</text>
+        <view wx:if="{{item.practiced}}" class="cal-dot"></view>
+      </view>
+    </view>
+    <view class="cal-foot">
+      <view class="cal-back" bindtap="onCalToday">{{txt.backToMonth}}</view>
+      <text class="muted cal-hint">{{txt.tapDayHint}}</text>
+    </view>
+  </view>
+
   <!-- 去复习错题 -->
   <view class="card">
-    <button class="btn-ghost" bindtap="onReviewMistakes">{{txt.reviewMistakes}}</button>
+    <button class="btn-soft" bindtap="onReviewMistakes">{{txt.reviewMistakes}}</button>
   </view>
 
   <!-- 题库脚注 -->
