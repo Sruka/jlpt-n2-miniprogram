@@ -6,6 +6,7 @@
 var bank = require('../../utils/bank.js');
 var store = require('../../utils/store.js');
 var i18n = require('../../utils/i18n.js');
+var cloud = require('../../utils/cloud.js');
 
 // 单题难度：优先 question.difficulty；缺失按 group 兜底 A/E=1.5、C/D=1.2、其余 1.0
 function difficultyOf(q) {
@@ -109,8 +110,6 @@ Page({
         redoMistakes: i18n.t('重做错题'),
         backToday: i18n.t('回到今日页'),
         backPapers: i18n.t('回到真题'),
-        moji: i18n.t('Moji 辞书'),
-        askAI: i18n.t('问AI'),
         explanation: i18n.t('解析'),
         noExplanation: i18n.t('暂无解析'),
         unanswered: i18n.t('未作答'),
@@ -198,15 +197,22 @@ Page({
     var passageSegs = splitKeyHighlight(q.passage || '', keyText);
     var stemSegs = splitKeyHighlight(q.stem || '', keyText);
 
-    // 选项样式：对的绿、错的红（同时标出正确选项），未选的变淡
+    // 选项样式：对的绿（✓）、错的红（✗，同时标出正确选项），未选的变淡
     var options = (q.options || []).map(function (opt, i) {
       var cls = '';
+      var mark = ['A', 'B', 'C', 'D'][i];
       if (answered) {
-        if (i === q.correctIndex) cls = 'opt-correct';
-        else if (i === st.selectedIndex) cls = 'opt-wrong';
-        else cls = 'opt-dim';
+        if (i === q.correctIndex) {
+          cls = 'opt-correct';
+          mark = '✓';
+        } else if (i === st.selectedIndex) {
+          cls = 'opt-wrong';
+          mark = '✗';
+        } else {
+          cls = 'opt-dim';
+        }
       }
-      return { text: opt, cls: cls };
+      return { text: opt, cls: cls, mark: mark };
     });
 
     var feedback = '';
@@ -220,6 +226,7 @@ Page({
       cur: {
         index: idx,
         total: questions.length,
+        progressPct: questions.length > 0 ? Math.round((idx + 1) / questions.length * 100) : 0,
         numberText: i18n.tf('question.number', idx + 1),
         id: q.id,
         group: q.group,
@@ -268,17 +275,8 @@ Page({
     this._renderCurrent();
     this._buildGridItems();
     getApp().updateMistakeBadge();
-  },
-
-  // B 组词汇题：长按选项查词（跳 moji 页并传 word 自动查）
-  onOptionLongpress: function (e) {
-    var cur = this.data.cur;
-    if (!cur || cur.group !== 'B') return;
-    var word = e.currentTarget.dataset.word;
-    if (!word) return;
-    wx.navigateTo({
-      url: '/pages/moji/moji?word=' + encodeURIComponent(String(word).trim())
-    });
+    // 已登录时把这条答题记录同步上云（防抖 3 秒）
+    cloud.schedulePush();
   },
 
   // ---- 导航 ----
@@ -389,19 +387,6 @@ Page({
     } else {
       wx.navigateBack();
     }
-  },
-
-  // ---- Moji / 问AI ----
-  onOpenMoji: function () {
-    wx.navigateTo({ url: '/pages/moji/moji' });
-  },
-
-  onAskAI: function () {
-    var q = this.data.questions[this.data.currentIndex];
-    if (!q) return;
-    wx.navigateTo({
-      url: '/pages/askai/askai?prefill=' + encodeURIComponent(q.stem || '')
-    });
   }
 });
 
