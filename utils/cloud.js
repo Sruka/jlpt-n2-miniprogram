@@ -61,6 +61,7 @@ function login() {
       success: function (res) {
         var openid = res && res.result && res.result.openid;
         if (!openid) {
+          console.error('[cloud] login: no openid in result', res);
           reject(new Error('no-openid'));
           return;
         }
@@ -69,11 +70,13 @@ function login() {
           return pushNow();
         }).then(function () {
           resolve({ openid: openid, synced: true });
-        }).catch(function () {
+        }).catch(function (err) {
+          console.error('[cloud] login: first sync failed', err);
           resolve({ openid: openid, synced: false });
         });
       },
       fail: function (err) {
+        console.error('[cloud] login callFunction failed', err);
         reject(err || new Error('login-failed'));
       }
     });
@@ -152,6 +155,7 @@ function pushNow() {
       },
       fail: function (err) {
         _pushing = false;
+        console.error('[cloud] push failed', err);
         reject(err || new Error('push failed'));
       }
     });
@@ -194,8 +198,9 @@ function pull() {
           resolve(false);
         }
       },
-      fail: function () {
+      fail: function (err) {
         _pulling = false;
+        console.error('[cloud] pull failed', err);
         resolve(false);
       }
     });
