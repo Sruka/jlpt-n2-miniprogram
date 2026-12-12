@@ -9,6 +9,7 @@
     <button class="btn-soft sync-btn" bindtap="onSync" disabled="{{syncing}}">{{syncing ? '…' : syncText}}</button>
   </view>
   <text wx:if="{{syncMsg}}" class="sync-msg muted">{{syncMsg}}</text>
+  <text wx:if="{{bundledHint}}" class="bundled-hint muted">{{bundledHint}}</text>
 
   <view wx:if="{{sessions.length === 0}}" class="empty card">
     <view class="empty-icon">?</view>
