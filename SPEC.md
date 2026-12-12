@@ -57,7 +57,7 @@ E 组长阅读额外字段：`format`、`instruction`、`question`、`passage`�
 2. 创建数据库集合：在云开发控制台 → 数据库 → 添加集合，集合名 `user_progress`，权限选「仅创建者可读写」（每条文档按 openid 存，只允许本人读写）。
 3. 部署 login 云函数（**必须选云端安装依赖**）：在开发者工具左侧文件树，右键 `cloudfunctions/login` →「**上传并部署：云端安装依赖**」。只点「上传并部署」不装依赖，云端缺 `wx-server-sdk`，点登录必报「登录失败」。部署后在云开发控制台 → 云函数里确认 `login` 存在，并云端测试一次、能返回 openid 才算部署成功。
 4. 在小程序后台（mp.weixin.qq.com）确认服务器域名白名单（request 合法域名）里有四个题库域名：`https://raw.githubusercontent.com`、`https://cdn.jsdelivr.net`、`https://fastly.jsdelivr.net`、`https://cdn.jsdmirror.com`（后两个是 v1.2 新增的国内可达镜像，提审前务必加上；Moji/OpenAI 的域名已不需要）。
-5. 验证：在「我的」页点「登录账号」，授权头像昵称后应显示「已登录」和「同步成功」。换一台设备登录同一微信号，做几道题后应能看到同一批答题记录和错题。
+5. 验证：在「我的」页点「登录账号」，应直接显示「已登录」和「同步成功」（不会弹头像昵称授权，这是微信现行规则）。登录后点头像可选头像、点昵称输入框可填昵称，保存后同步到云端。换一台设备登录同一微信号，做几道题后应能看到同一批答题记录和错题，头像昵称也应同步过来。
 6. 如果登录时提示「云开发未开通」，按上面 1–3 步检查：环境是否创建、login 是否部署、project.config.json 里 `cloudfunctionRoot` 是否为 `cloudfunctions/`。如果弹的是「登录失败」+ 错误详情（errCode/errMsg），说明云环境已开通、失败在调用 login 云函数一步，最可能是云函数没部署或没选「云端安装依赖」，按第 3 步重新部署并在控制台云端测试返回 openid。
 7. **提审前置条件**：上面 1–3 步（建环境、建 `user_progress` 集合且权限「仅创建者可读写」、部署 login 云函数并云端测试通过）+ 第 4 步四个域名白名单，全部完成后再提审；否则审核员点登录仍会报错。建议提审时上传完整录屏（首页练习、真题、登录同步全流程）。
 
@@ -67,14 +67,15 @@ E 组长阅读额外字段：`format`、`instruction`、`question`、`passage`�
 - `isCloudAvailable()` / `isLoggedIn()` / `getOpenid()`。
 - `login()` → Promise `{openid, synced}`：调 login 云函数拿 openid，成功后先拉云端合并、再推本地；`synced=false` 表示登录成功但首次同步失败（常见原因是还没建 `user_progress` 集合）。
 - `logout()`：只清本地登录态，不删本地/云端数据。
-- `requestUserProfile()` → Promise `{nickName, avatarUrl}`：必须由用户点按钮触发；拒绝也不影响登录。
+- `saveNickname(nickName)`：保存昵称（字段时间戳 `nickUpdatedAt`）并防抖同步。
+- `saveAvatar(tempPath)` → Promise `{avatarUrl, uploaded}`：chooseAvatar 临时路径先本地显示，再上传云存储 `avatars/<openid>-<时间戳>.<ext>`，成功后 `avatarUrl` 换成 `cloud://` fileID 并同步；上传失败/未登录只保留本地临时图、不报错，临时路径不进云端快照（回退到上一个已同步云头像，不冲掉云端头像）。
 - `pushNow()` → Promise：立即把本地快照 `{answers, archivedIDs, language, userInfo, updatedAt}` 写到云端（`doc(openid).set()`，不存在时自动创建）。
 - `schedulePush()`：防抖 3 秒推送，作答/归档/改语言后调用。
 - `pull()` → Promise bool：拉云端文档并合并；文档不存在（第一次登录）按无云端数据处理。
 - `pullIfStale()`：5 分钟内拉过就跳过（首页 onShow 用）。
 - `syncNow()`：手动同步，先拉后推。
 - `getSyncStatus()` → `{cloudReady, loggedIn, lastSyncAt}`。
-- 合并策略：答题记录按 `answeredDate` 取较新的；归档取并集；语言只在本地是“跟随系统”时采用云端的；头像昵称只在本地没有时采用云端的。
+- 合并策略：答题记录按 `answeredDate` 取较新的；归档取并集；语言只在本地是“跟随系统”时采用云端的；头像昵称按各自字段时间戳取较新的，本地临时头像不被较旧云端资料覆盖。存量假资料（昵称「微信用户」且无 custom 标记/字段时间戳，旧版已废弃接口的默认返回值）在 store 层识别为未设置，不显示、不再同步。
 - 同步不碰题库：题库仍从 GitHub 拉（utils/bank.js）。
 
 ### cloudfunctions/login（云函数，部署见上面步骤）
@@ -243,7 +244,7 @@ Storage keys（全部加 `jlpt.` 前缀）：
 - 页脚说明（i18n key `papers.footer`）。
 
 ### pages/profile（我的，tab 页）
-- 账号 Section：头像（`wx.getUserProfile` 拿到的 avatarUrl，没有时显示昵称首字）+ 昵称（未登录显示「登录账号」）；未登录时主按钮「登录账号」，已登录时次按钮「退出登录」（确认框提示退出后仅保存在本机）。登录流程：先 `cloud.requestUserProfile()`（用户拒绝也不影响登录），再 `cloud.login()`；未开通云开发时弹框提示按「云开发设置步骤」检查。
+- 账号 Section：未登录显示占位圆 +「登录账号」+ 主按钮「登录账号」；登录只调 `cloud.login()` 拿 openid，不弹头像昵称授权（微信已废弃旧弹窗接口）。登录后点头像用 `open-type=chooseAvatar` 选头像（上传云存储，失败降级本地临时图），昵称用 `type=nickname` 输入框直接编辑（失焦/确认保存并同步）；未设置头像显示昵称首字占位圆，未设置昵称显示占位文案。已登录时次按钮「退出登录」（确认框提示退出后仅保存在本机）；未开通云开发时弹框提示按「云开发设置步骤」检查。
 - 云同步 Section：状态行（已登录/未登录）、上次同步时间（已登录时显示）、说明文字（未开通时显示 `cloud.notEnabled`，未登录时显示 `cloud.desc`）、「立即同步」按钮（调 `cloud.syncNow()`，未登录时禁用）。同步成功/失败用 toast + 结果行显示。
 - 错题 Section：`以往错题`入口（带题数，`archived.count` 格式化），跳 archived 页。
 - 语言 Section：Picker（`跟随系统/简体中文/繁體中文/English/日本語/한국어`，用 i18n.LANGUAGES 的 name），绑定 store 的 language；改完立即生效（调用各页 onShow 刷新文案；同时调 `wx.showToast` 提示，并立即刷新本页文案），并调 `cloud.schedulePush()` 把语言选择同步上云。
