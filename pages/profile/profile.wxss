@@ -29,10 +29,51 @@
   text-align: center;
 }
 
+/* chooseAvatar 按钮重置：只留圆形头像本身 */
+.avatar-button {
+  width: 96rpx;
+  height: 96rpx;
+  padding: 0;
+  margin: 0;
+  border-radius: 50%;
+  background-color: transparent;
+  line-height: normal;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.avatar-button .avatar,
+.avatar-button .avatar-img {
+  display: block;
+}
+
+.avatar-button:active {
+  opacity: 0.75;
+}
+
 .account-info {
   display: flex;
   flex-direction: column;
+  flex: 1;
   min-width: 0;
+}
+
+.nickname-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 72rpx;
+  padding: 0 20rpx;
+  border: 2rpx solid #e0e7ff;
+  border-radius: 12rpx;
+  background-color: #f8fafc;
+  color: #1e293b;
+  font-size: 32rpx;
+  font-weight: 700;
+}
+
+.nickname-placeholder {
+  color: #94a3b8;
+  font-weight: 500;
 }
 
 .account-name {
@@ -66,6 +107,14 @@
   .avatar {
     background-color: #312e81;
     color: #c7d2fe;
+  }
+  .nickname-input {
+    border-color: #3730a3;
+    background-color: #1e1b4b;
+    color: #e0e7ff;
+  }
+  .nickname-placeholder {
+    color: #818cf8;
   }
   .status-ok {
     color: #4ade80;
