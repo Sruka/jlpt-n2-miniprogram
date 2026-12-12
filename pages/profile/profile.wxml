@@ -5,11 +5,21 @@
   <view class="card account-card">
     <view class="section-title">{{txt.account}}</view>
     <view class="account-row">
-      <image wx:if="{{avatarUrl}}" class="avatar-img" src="{{avatarUrl}}" mode="aspectFill"></image>
+      <!-- 登录后点头像选头像（微信现行 chooseAvatar）；未登录只显示占位圆 -->
+      <button wx:if="{{loggedIn}}" class="avatar-button" open-type="chooseAvatar"
+        bindchooseavatar="onChooseAvatar" disabled="{{avatarUploading}}">
+        <image wx:if="{{avatarUrl}}" class="avatar-img" src="{{avatarUrl}}" mode="aspectFill"></image>
+        <view wx:else class="avatar">{{avatarText}}</view>
+      </button>
       <view wx:else class="avatar">{{avatarText}}</view>
       <view class="account-info">
-        <text class="account-name">{{loggedIn ? (nickName || txt.signedIn) : txt.signIn}}</text>
-        <text class="account-sub muted">{{loggedIn ? txt.signedIn : txt.localOnly}}</text>
+        <!-- 登录后昵称可直接编辑（type=nickname 会带出微信昵称填写能力） -->
+        <input wx:if="{{loggedIn}}" class="nickname-input" type="nickname"
+          value="{{nickName}}" placeholder="{{txt.nicknamePlaceholder}}"
+          placeholder-class="nickname-placeholder" maxlength="32"
+          bindblur="onNicknameBlur" bindconfirm="onNicknameConfirm" />
+        <text wx:else class="account-name">{{txt.signIn}}</text>
+        <text class="account-sub muted">{{loggedIn ? (avatarUploading ? txt.syncing : txt.profileHint) : txt.localOnly}}</text>
       </view>
     </view>
     <button wx:if="{{!loggedIn}}" class="btn-primary btn-gap" bindtap="onLogin" disabled="{{syncing}}">{{syncing ? '…' : txt.signIn}}</button>
