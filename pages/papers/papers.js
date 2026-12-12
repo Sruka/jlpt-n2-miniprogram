@@ -16,6 +16,7 @@ Page({
     emptyDesc: '',
     syncText: '',
     syncMsg: '',
+    bundledHint: '',
     syncing: false
   },
 
@@ -71,6 +72,8 @@ Page({
       };
     });
     this.setData({
+      // 只有内置 5 场（还没同步到全量 30 场）时提示联网同步
+      bundledHint: (papers && papers.bundledOnly) ? i18n.t('papers.bundledOnlyHint') : '',
       sessions: list,
       totalSessions: list.length,
       totalQuestions: totalQ,
@@ -108,6 +111,7 @@ Page({
         self._render(p);
       } else {
         self.setData({ syncMsg: i18n.t('sync.networkFailed') });
+        self._render(p);
       }
     }).catch(function () {
       self.setData({ syncing: false, syncMsg: i18n.t('sync.networkFailed') });
