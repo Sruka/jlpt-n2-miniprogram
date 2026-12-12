@@ -13,6 +13,7 @@
   <view wx:if="{{!loading && empty}}" class="card empty">
     <view class="empty-icon">?</view>
     <text class="empty-title">{{txt.emptyBank}}</text>
+    <button class="btn-soft empty-cta" bindtap="onBack">{{txt.close}}</button>
   </view>
 
   <!-- ===== 题目态 ===== -->
