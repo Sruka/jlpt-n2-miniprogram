@@ -837,5 +837,26 @@
   "en": "After signing in, your answers, mistakes, and settings sync to the cloud automatically, so you can continue on another device. When signed out, everything stays on this device only.",
   "ja": "ログインすると、解答記録、間違い、設定が自動的にクラウドへ同期され、別の端末でも続けられます。未ログイン時はこの端末のみに保存されます。",
   "ko": "로그인하면 문제 풀이 기록, 오답, 설정이 자동으로 클라우드에 동기화되어 다른 기기에서도 이어서 학습할 수 있습니다. 로그인하지 않으면 이 기기에만 저장됩니다."
+ },
+ "profile.nicknamePlaceholder": {
+  "zhHans": "设置昵称",
+  "zhHant": "設定暱稱",
+  "en": "Set nickname",
+  "ja": "ニックネームを設定",
+  "ko": "닉네임 설정"
+ },
+ "profile.profileHint": {
+  "zhHans": "点头像更换头像，点昵称可编辑",
+  "zhHant": "點頭像更換頭像，點暱稱可編輯",
+  "en": "Tap the avatar to change it, or tap the nickname to edit",
+  "ja": "アバターをタップして変更、ニックネームをタップして編集",
+  "ko": "아바타를 눌러 바꾸고 닉네임을 눌러 편집하세요"
+ },
+ "profile.profileSaved": {
+  "zhHans": "已保存",
+  "zhHant": "已儲存",
+  "en": "Saved",
+  "ja": "保存しました",
+  "ko": "저장됨"
  }
 }
