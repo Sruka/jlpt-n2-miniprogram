@@ -1,5 +1,5 @@
 // utils/i18n.js
-// 多语言：字典内嵌（130 个 key，见 i18n-core.json；中文 key 本身就是 zhHans，语义 key（如 archived.count）带显式 zhHans 值）。
+// 多语言：字典内嵌（132 个 key，见 i18n-core.json；中文 key 本身就是 zhHans，语义 key（如 archived.count）带显式 zhHans 值）。
 // t() 每次调用重新判定当前语言，改语言后页面 onShow 重新取文案即生效。
 var store = require('./store.js');
 
@@ -25,6 +25,7 @@ var STRINGS = {
  "home.noNewToday": {  "zhHans": "今天没有新题（题库更新到 %@）",   "zhHant": "今天沒有新題（題庫更新到 %@）",   "en": "No new questions today (bank updated through %@)",   "ja": "今日の新しい問題はありません（問題バンクは%@まで更新）",   "ko": "오늘은 새 문제가 없습니다(문제은행 %@까지 업데이트됨)"},
  "papers.footer": {  "zhHans": "共 %d 套 · %d 题\n答案为非官方参考答案，仅供参考；真题暂无逐题解析。",   "zhHant": "共 %d 套 · %d 題\n答案為非官方參考答案，僅供參考；真題暫無逐題解析。",   "en": "%d sets · %d questions\nAnswers are unofficial references for guidance only; past papers have no per-question explanations.",   "ja": "%dセット・%d問\n解答は非公式の参考解答です。過去問には問題ごとの解説はありません。",   "ko": "%d세트 · %d문제\n답은 비공식 참고 답안이며 참고용입니다. 기출문제에는 문제별 해설이 없습니다."},
  "papers.totalQuestions": {  "zhHans": "%d 题",   "zhHant": "%d 題",   "en": "%d questions",   "ja": "%d問",   "ko": "%d문제"},
+ "papers.bundledOnlyHint": {  "zhHans": "当前为内置的最近 5 场真题，联网点「同步」可获取全部 30 场。",   "zhHant": "目前為內建的最近 5 場真題，連網點「同步」可取得全部 30 場。",   "en": "Showing the 5 most recent bundled past papers. Tap Sync while online to get all 30 sets.",   "ja": "内蔵の直近5セットを表示しています。オンラインで「同期」をタップすると全30セットを取得できます。",   "ko": "내장된 최근 5세트를 표시 중입니다. 온라인에서 '동기화'를 누르면 전체 30세트를 받을 수 있습니다."},
  "profile.syncResult": {  "zhHans": "每日题库：%@\n真题：%@",   "zhHant": "每日題庫：%@\n真題：%@",   "en": "Daily Bank: %@\nPast Papers: %@",   "ja": "デイリー問題集：%@\n過去問：%@",   "ko": "일일 문제은행: %@\n기출문제: %@"},
  "question.number": {  "zhHans": "第 %d 题",   "zhHant": "第 %d 題",   "en": "Question %d",   "ja": "第%d問",   "ko": "%d번 문제"},
  "question.numberAccessibility": {  "zhHans": "第 %d 题，%@",   "zhHant": "第 %d 題，%@",   "en": "Question %d, %@",   "ja": "第%d問、%@",   "ko": "%d번 문제, %@"},
@@ -132,6 +133,7 @@ var STRINGS = {
  "cloud.syncFailed": {  "zhHans": "同步失败，请检查网络后重试",   "zhHant": "同步失敗，請檢查網路後重試",   "en": "Sync failed. Please check your connection and try again.",   "ja": "同期に失敗しました。ネットワークを確認して再試行してください。",   "ko": "동기화에 실패했습니다. 네트워크를 확인하고 다시 시도하세요."},
  "cloud.notEnabled": {  "zhHans": "云开发未开通：请先在开发者工具里创建云环境，并部署 login 云函数",   "zhHant": "雲開發未開通：請先在開發者工具裡建立雲環境，並部署 login 雲函數",   "en": "Cloud development is not enabled. Create a cloud environment in the devtools and deploy the login function first.",   "ja": "クラウド開発が有効になっていません。開発者ツールでクラウド環境を作成し、login 関数をデプロイしてください。",   "ko": "클라우드 개발이 활성화되지 않았습니다. 개발자 도구에서 클라우드 환경을 만들고 login 함수를 배포하세요."},
  "cloud.loginFailed": {  "zhHans": "登录失败，请重试",   "zhHant": "登入失敗，請重試",   "en": "Sign-in failed. Please try again.",   "ja": "ログインに失敗しました。再試行してください。",   "ko": "로그인에 실패했습니다. 다시 시도하세요."},
+ "cloud.loginFailedDetail": {  "zhHans": "错误详情：%@\n请确认云函数 login 已用「上传并部署：云端安装依赖」部署后重试。",   "zhHant": "錯誤詳情：%@\n請確認雲函數 login 已用「上傳並部署：雲端安裝依賴」部署後重試。",   "en": "Error details: %@\nMake sure the login cloud function was deployed with 'Upload and deploy: install dependencies in the cloud', then try again.",   "ja": "エラー詳細：%@\nlogin クラウド関数が「アップロードしてデプロイ：クラウドで依存関係をインストール」でデプロイされているか確認して再試行してください。",   "ko": "오류 세부 정보: %@\nlogin 클라우드 함수가 '업로드 및 배포: 클라우드에서 종속성 설치'로 배포되었는지 확인한 뒤 다시 시도하세요."},
  "cloud.syncing": {  "zhHans": "同步中…",   "zhHant": "同步中…",   "en": "Syncing…",   "ja": "同期中…",   "ko": "동기화 중…"},
  "cloud.desc": {  "zhHans": "登录后，做题记录、错题和设置会自动同步到云端，换设备也能接着练。未登录时只保存在本机。",   "zhHant": "登入後，作答記錄、錯題和設定會自動同步到雲端，換裝置也能接著練習。未登入時只儲存在本機。",   "en": "After signing in, your answers, mistakes, and settings sync to the cloud automatically, so you can continue on another device. When signed out, everything stays on this device only.",   "ja": "ログインすると、解答記録、間違い、設定が自動的にクラウドへ同期され、別の端末でも続けられます。未ログイン時はこの端末のみに保存されます。",   "ko": "로그인하면 문제 풀이 기록, 오답, 설정이 자동으로 클라우드에 동기화되어 다른 기기에서도 이어서 학습할 수 있습니다. 로그인하지 않으면 이 기기에만 저장됩니다."}
 };
