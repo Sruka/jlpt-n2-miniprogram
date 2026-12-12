@@ -3,6 +3,13 @@
 小程序目录：`~/workspace/jlpt-n2-miniprogram`。只写代码，不打包、不发版、不提交审核、不推 GitHub。
 AppID：`wxbb0b58cd36a449df`（project.config.json，已填真实值）。
 
+## v1.2 更新（2026-12-12，审核白屏修复）
+- **题库内置进包，核心功能离线可用**：`data/bundled-bank.json`（每日题库全量 35 套 · 350 题，结构 `{manifest, weeks}`，与缓存结构一致）+ `data/bundled-papers.json`（真题最近 5 场 2025-07-06/2024-12-01/2024-07-07/2023-12-03/2023-07-02，共 352 题，结构 `{questions}`；真题全量约 4.5MB 超主包 2MB 上限，只内置最近 5 场，联网同步成功后换成全量 30 场）。题目内容/答案/解析与 iOS 仓库 `Questions/` 源文件原样一致，真题解析保持留空。
+- **兜底顺序**：远程 → 本地缓存 → 内置，`loadBank/loadPapers` **永远不返回 empty**；不强制刷新时直接返回内置+缓存合并结果不等网络，强制刷新（后台/手动同步）才拉远程，成功更新缓存，失败回退内置/缓存。合并按 setDate（真题按场次日期）取并集，优先级 远程 > 缓存 > 内置。`app.js` onLaunch 同步兜底到内置+缓存，`bankReady` 立即为 true，首页秒开有内容。
+- **远程镜像**：依次 `raw.githubusercontent.com` → `cdn.jsdelivr.net` → `fastly.jsdelivr.net` → `cdn.jsdmirror.com`（后三者为 jsDelivr GitHub 路径镜像 `/gh/Sruka/jlpt-n2-ios@main/Questions/...`），单次超时 8 秒。**服务器域名白名单须含这四个域名**（见「云开发设置步骤」第 4 步）。
+- **真题页**：只有内置 5 场时列表正常显示，并提示联网同步可获取全部 30 场（`papers.bundledOnlyHint`）；同步失败显示 `sync.networkFailed` 且保留列表，不白屏。
+- **登录失败透出真实错误**：`console.error` 打印完整 err，界面 modal 显示 errCode/errMsg（`cloud.loginFailedDetail`，五种语言）；同步失败同样 `console.error`。最常见原因是云函数没部署或部署时没选「云端安装依赖」——见下面云开发步骤第 3 步，**提审前必须先完成云开发三步**，否则登录对审核员仍会报错。
+
 ## v1.1 更新（2026-12-11）
 - **登录 + 云同步（微信云开发）**：见「云开发设置步骤」和 `utils/cloud.js`。登录拿 openid，答题记录/错题/归档/语言/头像昵称同步到云数据库 `user_progress` 集合。未开通云开发或未登录时纯本地使用。
 - **去掉查词和问 AI**：`pages/moji`、`pages/askai`、`utils/moji.js`、`utils/ai.js` 已删除；tabBar 剩 4 个（今日/错题/真题/我的）。服务器域名白名单现在只需要 `raw.githubusercontent.com` 和 `cdn.jsdelivr.net`（Moji/OpenAI 的域名已不需要）。
@@ -48,10 +55,11 @@ E 组长阅读额外字段：`format`、`instruction`、`question`、`passage`�
 ### 云开发设置步骤（用户在开发者工具里做，代码已写好）
 1. 打开项目，在开发者工具顶部点「云开发」，创建一个环境（免费额度够用）。第一个创建的环境就是默认环境，代码里 `wx.cloud.init()` 不写 env ID，直接用它。
 2. 创建数据库集合：在云开发控制台 → 数据库 → 添加集合，集合名 `user_progress`，权限选「仅创建者可读写」（每条文档按 openid 存，只允许本人读写）。
-3. 部署 login 云函数：在开发者工具左侧文件树，右键 `cloudfunctions/login` →「上传并部署：云端安装依赖」。部署成功后点「云开发」→「云函数」确认 `login` 在列表里。
-4. 在小程序后台（mp.weixin.qq.com）确认服务器域名白名单里有 `https://raw.githubusercontent.com` 和 `https://cdn.jsdelivr.net`（题库用；Moji/OpenAI 的域名已不需要）。
+3. 部署 login 云函数（**必须选云端安装依赖**）：在开发者工具左侧文件树，右键 `cloudfunctions/login` →「**上传并部署：云端安装依赖**」。只点「上传并部署」不装依赖，云端缺 `wx-server-sdk`，点登录必报「登录失败」。部署后在云开发控制台 → 云函数里确认 `login` 存在，并云端测试一次、能返回 openid 才算部署成功。
+4. 在小程序后台（mp.weixin.qq.com）确认服务器域名白名单（request 合法域名）里有四个题库域名：`https://raw.githubusercontent.com`、`https://cdn.jsdelivr.net`、`https://fastly.jsdelivr.net`、`https://cdn.jsdmirror.com`（后两个是 v1.2 新增的国内可达镜像，提审前务必加上；Moji/OpenAI 的域名已不需要）。
 5. 验证：在「我的」页点「登录账号」，授权头像昵称后应显示「已登录」和「同步成功」。换一台设备登录同一微信号，做几道题后应能看到同一批答题记录和错题。
-6. 如果登录时提示「云开发未开通」，按上面 1–3 步检查：环境是否创建、login 是否部署、project.config.json 里 `cloudfunctionRoot` 是否为 `cloudfunctions/`。
+6. 如果登录时提示「云开发未开通」，按上面 1–3 步检查：环境是否创建、login 是否部署、project.config.json 里 `cloudfunctionRoot` 是否为 `cloudfunctions/`。如果弹的是「登录失败」+ 错误详情（errCode/errMsg），说明云环境已开通、失败在调用 login 云函数一步，最可能是云函数没部署或没选「云端安装依赖」，按第 3 步重新部署并在控制台云端测试返回 openid。
+7. **提审前置条件**：上面 1–3 步（建环境、建 `user_progress` 集合且权限「仅创建者可读写」、部署 login 云函数并云端测试通过）+ 第 4 步四个域名白名单，全部完成后再提审；否则审核员点登录仍会报错。建议提审时上传完整录屏（首页练习、真题、登录同步全流程）。
 
 ### utils/cloud.js（登录 + 同步存档，CommonJS）
 - `COLLECTION = 'user_progress'`（文档 ID = openid）。
@@ -116,24 +124,28 @@ Storage keys（全部加 `jlpt.` 前缀）：
 常量：
 - `RAW_BASE = 'https://raw.githubusercontent.com/Sruka/jlpt-n2-ios/main/Questions'`
 - `CDN_BASE = 'https://cdn.jsdelivr.net/gh/Sruka/jlpt-n2-ios@main/Questions'`
+- `FASTLY_BASE = 'https://fastly.jsdelivr.net/gh/Sruka/jlpt-n2-ios@main/Questions'`
+- `JSDMIRROR_BASE = 'https://cdn.jsdmirror.com/gh/Sruka/jlpt-n2-ios@main/Questions'`
+- `BASES = [RAW_BASE, CDN_BASE, FASTLY_BASE, JSDMIRROR_BASE]`（依次尝试）
 - `RAW_PAPERS = RAW_BASE + '/pastpapers.json'`，`CDN_PAPERS = CDN_BASE + '/pastpapers.json'`
+- 内置数据：`data/bundled-bank.json`（`{manifest, weeks}`，35 套 · 350 题）、`data/bundled-papers.json`（`{questions}`，最近 5 场 · 352 题），require 进包。
 
 导出函数：
-- `fetchJSON(url, timeoutMs=15000)` → Promise，wx.request，返回解析后的 JSON；非 200 或解析失败则 reject。
-- `fetchWithFallback(path)` → Promise：先 `RAW_BASE + '/' + path`，失败则 `CDN_BASE + '/' + path`；都失败则 reject。
+- `fetchJSON(url, timeoutMs=8000)` → Promise，wx.request，返回解析后的 JSON；非 200 或解析失败则 reject。
+- `fetchWithFallback(path)` → Promise：依次尝试 `BASES` 四个镜像拼 `path`；都失败才 reject。
 - `loadBank(force=false)` → Promise，返回 `{sets, byID, meta, source}`：
   - `sets`：对象，setDate → 该天的问题数组（按 id 排序，即 A1..A5,B1..B5 的顺序；按 id 字符串排序即可）。
   - `byID`：对象，id → question。
   - `meta`：manifest 的 meta（或周文件的 meta 合并；直接用 manifest 对象即可）。
-  - `source`：`'remote'`（刚从网拉的）/`'cached'`（用的本地缓存）/`'empty'`（都没拿到）。
-  - 逻辑：先读 `jlpt.bankCache`；若 force 或无缓存，拉 manifest，再拉 manifest.files 里的**全部**周文件（共 6 个），合并后写缓存；拉取失败时用缓存，缓存也没有则返回空并 source='empty'。
+  - `source`：`'remote'`（刚从网拉的）/`'cached'`（内置+本地缓存）/`'bundled'`（只有内置）。**永远不返回 empty**。
+  - 逻辑：不 force 时直接返回内置+缓存按 setDate 并集合并（优先级 远程 > 缓存 > 内置），不等网络；force 时拉 manifest 再拉全部周文件，成功写缓存并合并，失败回退内置+缓存。远程为空（manifest 无文件/组装出 0 套）视为失败，不覆盖缓存。
   - 注意：真题不在 bank 里，另见 loadPapers。
 - `todaySet(bank, dateStr)` → 该天的问题数组（`bank.sets[dateStr] || []`）。
 - `getQuestionByID(bank, id)` → question 或 null。
 - `loadPapers(force=false)` → Promise，返回 `{sessions, byID, source}`：
   - `sessions`：数组，每项 `{setDate, count, questions}`，按 setDate 降序（最新在前）。setDate 是考试日期（如 `2010-07-04`）；显示场次名时用 `setDate` 的年月，如 `2010年7月`（用 date.js 的 formatFull 或自行格式化）。
   - `byID`：对象，id → question。
-  - 逻辑：先读缓存；force 或无缓存时拉 pastpapers.json（raw 优先、jsDelivr 兜底），写缓存；失败用缓存，都没有则 source='empty'。
+  - 逻辑：不 force 时直接返回内置 5 场+缓存按场次日期并集合并，不等网络；force 时拉 pastpapers.json 全量（四镜像依次尝试），成功写缓存并合并（`bundledOnly=false`），失败回退内置+缓存。**永远不返回 empty**；只有内置子集时 `bundledOnly=true`，真题页据此显示同步提示。
 - `getPaperSession(papers, setDate)` → 该场的问题数组。
 
 模块内用变量缓存已加载的 bank/papers，避免重复拉取；但 `loadBank/loadPapers` 被调用时按上面逻辑刷新。
