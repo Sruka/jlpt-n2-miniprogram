@@ -523,6 +523,13 @@
   "ja": "%d問",
   "ko": "%d문제"
  },
+ "papers.bundledOnlyHint": {
+  "zhHans": "当前为内置的最近 5 场真题，联网点「同步」可获取全部 30 场。",
+  "zhHant": "目前為內建的最近 5 場真題，連網點「同步」可取得全部 30 場。",
+  "en": "Showing the 5 most recent bundled past papers. Tap Sync while online to get all 30 sets.",
+  "ja": "内蔵の直近5セットを表示しています。オンラインで「同期」をタップすると全30セットを取得できます。",
+  "ko": "내장된 최근 5세트를 표시 중입니다. 온라인에서 '동기화'를 누르면 전체 30세트를 받을 수 있습니다."
+ },
  "已完成": {
   "zhHant": "已完成",
   "en": "Completed",
@@ -809,6 +816,13 @@
   "en": "Sign-in failed. Please try again.",
   "ja": "ログインに失敗しました。再試行してください。",
   "ko": "로그인에 실패했습니다. 다시 시도하세요."
+ },
+ "cloud.loginFailedDetail": {
+  "zhHans": "错误详情：%@\n请确认云函数 login 已用「上传并部署：云端安装依赖」部署后重试。",
+  "zhHant": "錯誤詳情：%@\n請確認雲函數 login 已用「上傳並部署：雲端安裝依賴」部署後重試。",
+  "en": "Error details: %@\nMake sure the login cloud function was deployed with 'Upload and deploy: install dependencies in the cloud', then try again.",
+  "ja": "エラー詳細：%@\nlogin クラウド関数が「アップロードしてデプロイ：クラウドで依存関係をインストール」でデプロイされているか確認して再試行してください。",
+  "ko": "오류 세부 정보: %@\nlogin 클라우드 함수가 '업로드 및 배포: 클라우드에서 종속성 설치'로 배포되었는지 확인한 뒤 다시 시도하세요."
  },
  "cloud.syncing": {
   "zhHans": "同步中…",
