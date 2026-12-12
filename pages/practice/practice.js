@@ -385,7 +385,11 @@ Page({
     } else if (type === 'paper') {
       wx.switchTab({ url: '/pages/papers/papers' });
     } else {
-      wx.navigateBack();
+      wx.navigateBack({
+        fail: function () {
+          wx.switchTab({ url: '/pages/index/index' });
+        }
+      });
     }
   }
 });
