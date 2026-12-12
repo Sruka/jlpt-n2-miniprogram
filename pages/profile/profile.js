@@ -36,6 +36,7 @@ Page({
     nickName: '',
     avatarUrl: '',
     avatarText: '?',
+    avatarUploading: false,
     // 云同步
     syncing: false,
     syncStatusText: '',
@@ -84,6 +85,10 @@ Page({
         cloudSyncTitle: i18n.t('cloud.syncTitle'),
         status: i18n.t('状态'),
         cloudDesc: i18n.t('cloud.desc'),
+        nicknamePlaceholder: i18n.t('profile.nicknamePlaceholder'),
+        profileHint: i18n.t('profile.profileHint'),
+        profileSaved: i18n.t('profile.profileSaved'),
+        syncing: i18n.t('cloud.syncing'),
         cloudNotEnabled: i18n.t('cloud.notEnabled'),
         archived: i18n.t('以往错题'),
         language: i18n.t('语言'),
@@ -140,7 +145,8 @@ Page({
   },
 
   // ---- 登录 ----
-  // 点登录按钮：先拿头像昵称（用户拒绝也不影响登录），再调 login 云函数拿 openid。
+  // 点登录按钮只调 login 云函数拿 openid。头像昵称登录后在账号卡里
+  // 用 chooseAvatar 按钮 + type=nickname 输入框单独设置（微信现行做法）。
   onLogin: function () {
     var self = this;
     if (!cloud.isCloudAvailable()) {
@@ -154,11 +160,7 @@ Page({
     }
     if (this.data.syncing) return;
     self.setData({ syncing: true, syncMsg: '' });
-    cloud.requestUserProfile().catch(function () {
-      // 拒绝授权头像昵称也不影响登录
-    }).then(function () {
-      return cloud.login();
-    }).then(function (res) {
+    cloud.login().then(function (res) {
       self.setData({ syncing: false });
       self.refreshTexts();
       self.refreshSyncStatus();
@@ -179,6 +181,42 @@ Page({
         confirmText: i18n.t('知道了')
       });
     });
+  },
+
+  // ---- 头像昵称（登录后设置） ----
+  // chooseAvatar 返回临时路径：先本地显示，云存储上传在 cloud.saveAvatar 里做，
+  // 失败静默降级为本地临时图，不弹错误。
+  onChooseAvatar: function (e) {
+    var tempPath = e && e.detail && e.detail.avatarUrl;
+    if (!tempPath || this.data.avatarUploading) return;
+    var self = this;
+    self.setData({ avatarUrl: tempPath, avatarUploading: true });
+    cloud.saveAvatar(tempPath).then(function (res) {
+      self.setData({ avatarUploading: false });
+      self.refreshTexts();
+      if (res && res.uploaded) {
+        wx.showToast({ title: i18n.t('profile.profileSaved'), icon: 'success' });
+      }
+    });
+  },
+
+  _saveNickname: function (value) {
+    var nick = typeof value === 'string' ? value.trim() : '';
+    if (nick === this.data.nickName) return;
+    cloud.saveNickname(nick);
+    this.setData({
+      nickName: nick,
+      avatarText: nick ? nick.slice(0, 1) : '?'
+    });
+    wx.showToast({ title: i18n.t('profile.profileSaved'), icon: 'success' });
+  },
+
+  onNicknameBlur: function (e) {
+    this._saveNickname(e && e.detail && e.detail.value);
+  },
+
+  onNicknameConfirm: function (e) {
+    this._saveNickname(e && e.detail && e.detail.value);
   },
 
   // 退出登录：只清本地登录态，不删本地数据、不删云端数据。
