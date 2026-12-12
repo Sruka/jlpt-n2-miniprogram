@@ -28,6 +28,14 @@
   margin: 0;
 }
 
+.bundled-hint {
+  display: block;
+  text-align: center;
+  margin: 0 24rpx 16rpx;
+  font-size: 26rpx;
+  line-height: 1.6;
+}
+
 .sync-msg {
   display: block;
   text-align: center;
