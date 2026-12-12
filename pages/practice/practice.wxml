@@ -36,8 +36,8 @@
       <text wx:for="{{cur.passageSegs}}" wx:key="index" class="{{item.highlight ? 'key-hl' : ''}}">{{item.text}}</text>
     </view>
 
-    <!-- 题干 -->
-    <view class="card stem">
+    <!-- 题干（有 passage 时只显示问题，文章在上方卡片，避免重复） -->
+    <view wx:if="{{cur.hasStem}}" class="card stem">
       <text wx:for="{{cur.stemSegs}}" wx:key="index" class="{{item.highlight ? 'key-hl' : ''}}">{{item.text}}</text>
     </view>
 
