@@ -1,13 +1,13 @@
 // utils/bank.js — 题库（内置兜底 + 本地缓存 + 远程后台更新）
-// 核心功能离线可用：包内 data/bundled-bank.json / bundled-papers.json 保证
+// 核心功能离线可用：包内 data/bundled-bank.js / bundled-papers.js 保证
 // 无网络、无缓存、全新安装时也有完整每日题库和最近 5 场真题，永不返回 empty。
 // 远程来源：GitHub Sruka/jlpt-n2-ios 仓库 Questions/，依次尝试
 // raw.githubusercontent.com → cdn.jsdelivr.net → fastly.jsdelivr.net →
 // cdn.jsdmirror.com（后三者均为 jsDelivr GitHub 路径镜像），单次超时 8 秒。
 
 var store = require('./store.js');
-var bundledBankData = require('../data/bundled-bank.json');
-var bundledPapersData = require('../data/bundled-papers.json');
+var bundledBankData = require('../data/bundled-bank.js');
+var bundledPapersData = require('../data/bundled-papers.js');
 
 var RAW_BASE = 'https://raw.githubusercontent.com/Sruka/jlpt-n2-ios/main/Questions';
 var CDN_BASE = 'https://cdn.jsdelivr.net/gh/Sruka/jlpt-n2-ios@main/Questions';
@@ -106,7 +106,7 @@ function bankFromCache(cache) {
   return bank;
 }
 
-// 内置每日题库（data/bundled-bank.json，结构与缓存一致：{manifest, weeks}）
+// 内置每日题库（data/bundled-bank.js，结构与缓存一致：{manifest, weeks}）
 function bankFromBundled() {
   var bank = _buildBank(bundledBankData.manifest, bundledBankData.weeks);
   bank.source = 'bundled';
@@ -170,7 +170,7 @@ function papersFromCache(cache) {
   return papers;
 }
 
-// 内置真题子集（data/bundled-papers.json，最近 5 场；联网同步后换全量 30 场）
+// 内置真题子集（data/bundled-papers.js，最近 5 场；联网同步后换全量 30 场）
 function papersFromBundled() {
   var papers = _buildPapers(bundledPapersData.questions);
   papers.source = 'bundled';
