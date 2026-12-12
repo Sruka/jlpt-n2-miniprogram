@@ -1,5 +1,6 @@
-// app.js — App 壳：globalData + 启动时读缓存、后台刷新题库
+// app.js — App 壳：globalData + 启动时同步兜底内置题库、后台刷新远程
 // 复杂逻辑都在 utils 里，这里只做编排。
+// 内置题库保证全新安装、无网络、无缓存时首页秒开有内容（审核白屏修复）。
 
 var store = require('./utils/store.js');
 var bank = require('./utils/bank.js');
@@ -9,40 +10,29 @@ App({
   globalData: {
     bank: null,      // loadBank 的返回：{sets, byID, meta, source}
     papers: null,    // loadPapers 的返回：{sessions, byID, source}
-    bankReady: false // bank 是否已加载（缓存或远程，任一成功即 true）
+    bankReady: false // bank 是否已加载（内置兜底后启动即 true）
   },
 
   onLaunch: function () {
     var self = this;
     // 0) 云开发初始化（未开通时静默降级为纯本地模式，不影响使用）
     cloud.initCloud();
-    // 1) 先同步读本地缓存，秒开有内容
-    var bankCache = store.getBankCache();
-    if (bankCache) {
-      var cachedBank = bank.bankFromCache(bankCache);
-      if (cachedBank) {
-        self.globalData.bank = cachedBank;
-        self.globalData.bankReady = true;
-      }
-    }
-    var papersCache = store.getPapersCache();
-    if (papersCache) {
-      var cachedPapers = bank.papersFromCache(papersCache);
-      if (cachedPapers) {
-        self.globalData.papers = cachedPapers;
-      }
-    }
-    // 2) 后台拉新题库（不阻塞启动），成功后更新 globalData；失败静默（已用缓存兜底）
+    // 1) 同步兜底：内置题库/真题与本地缓存合并，永不为空、秒开有内容
+    self.globalData.bank = bank.bankFromLocal();
+    self.globalData.bankReady = true;
+    self.globalData.papers = bank.papersFromLocal();
+    // 2) 后台拉新题库（不阻塞启动），成功后更新 globalData；
+    //    失败静默保留内置/缓存（loadBank/loadPapers 永不返回 empty）
     bank.loadBank(true).then(function (b) {
       self.globalData.bank = b;
-      self.globalData.bankReady = b.source !== 'empty';
+      self.globalData.bankReady = true;
       self.updateMistakeBadge();
-    });
+    }).catch(function () {});
     bank.loadPapers(true).then(function (p) {
       self.globalData.papers = p;
       self.updateMistakeBadge();
-    });
-    // 3) 启动时先按缓存算一次角标
+    }).catch(function () {});
+    // 3) 启动时先按内置/缓存算一次角标
     self.updateMistakeBadge();
     // 4) 已登录时拉一次云端存档合并（静默失败），合并后重算角标
     if (cloud.isLoggedIn()) {
@@ -52,17 +42,15 @@ App({
     }
   },
 
-  // 保证 bank 已加载，返回 Promise<bank>
+  // 保证 bank 已加载，返回 Promise<bank>（内置兜底后实际永不为空）
   ensureBank: function () {
     var self = this;
     if (self.globalData.bank && self.globalData.bankReady) {
       return Promise.resolve(self.globalData.bank);
     }
-    return bank.loadBank().then(function (b) {
-      self.globalData.bank = b;
-      self.globalData.bankReady = b.source !== 'empty';
-      return b;
-    });
+    self.globalData.bank = bank.bankFromLocal();
+    self.globalData.bankReady = true;
+    return Promise.resolve(self.globalData.bank);
   },
 
   // 按错题数设置/清除 tabBar 角标（index 1，错题 tab）
