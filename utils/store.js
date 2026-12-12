@@ -140,10 +140,40 @@ function clearOpenid() {
   _remove(KEYS.openid);
 }
 
-// 头像昵称：{nickName, avatarUrl}，未登录或拒绝授权时为 null
+// 头像昵称：{nickName, avatarUrl, nickUpdatedAt, avatarUpdatedAt, custom,
+// avatarLocalOnly, syncedAvatarUrl, syncedAvatarUpdatedAt}。
+// 旧版已废弃的头像昵称接口会返回昵称「微信用户」+默认头像；没有 custom 标记、
+// 也没有字段时间戳的这种存量资料是假资料，统一当作未设置，避免继续显示/同步。
+function normalizeUserInfo(info) {
+  if (!info || typeof info !== 'object') return null;
+  var nickName = typeof info.nickName === 'string' ? info.nickName : '';
+  var avatarUrl = typeof info.avatarUrl === 'string' ? info.avatarUrl : '';
+  var nickUpdatedAt = typeof info.nickUpdatedAt === 'number' ? info.nickUpdatedAt : 0;
+  var avatarUpdatedAt = typeof info.avatarUpdatedAt === 'number' ? info.avatarUpdatedAt : 0;
+  var legacyUpdatedAt = typeof info.updatedAt === 'number' ? info.updatedAt : 0;
+  var custom = !!info.custom;
+  if (nickName === '微信用户' && !custom && !nickUpdatedAt) {
+    nickName = '';
+    avatarUrl = '';
+    avatarUpdatedAt = 0;
+  }
+  if (nickName && !nickUpdatedAt) nickUpdatedAt = legacyUpdatedAt;
+  if (avatarUrl && !avatarUpdatedAt) avatarUpdatedAt = legacyUpdatedAt;
+  return {
+    nickName: nickName,
+    avatarUrl: avatarUrl,
+    nickUpdatedAt: nickUpdatedAt,
+    avatarUpdatedAt: avatarUpdatedAt,
+    updatedAt: Math.max(nickUpdatedAt, avatarUpdatedAt),
+    custom: custom,
+    avatarLocalOnly: !!info.avatarLocalOnly,
+    syncedAvatarUrl: typeof info.syncedAvatarUrl === 'string' ? info.syncedAvatarUrl : '',
+    syncedAvatarUpdatedAt: typeof info.syncedAvatarUpdatedAt === 'number' ? info.syncedAvatarUpdatedAt : 0
+  };
+}
+
 function getUserInfo() {
-  var v = _get(KEYS.userInfo, null);
-  return v && typeof v === 'object' ? v : null;
+  return normalizeUserInfo(_get(KEYS.userInfo, null));
 }
 
 function setUserInfo(info) {
@@ -151,10 +181,7 @@ function setUserInfo(info) {
     _remove(KEYS.userInfo);
     return;
   }
-  _set(KEYS.userInfo, {
-    nickName: info.nickName || '',
-    avatarUrl: info.avatarUrl || ''
-  });
+  _set(KEYS.userInfo, normalizeUserInfo(info));
 }
 
 // 上次云同步成功的时间戳（毫秒），0 = 从未同步
@@ -186,6 +213,7 @@ module.exports = {
   getOpenid: getOpenid,
   setOpenid: setOpenid,
   clearOpenid: clearOpenid,
+  normalizeUserInfo: normalizeUserInfo,
   getUserInfo: getUserInfo,
   setUserInfo: setUserInfo,
   getLastSyncAt: getLastSyncAt,
