@@ -195,7 +195,17 @@ Page({
     // 关键句高亮：只在已作答、显示解析时标
     var keyText = answered ? extractKeyQuote(q.explanation) : '';
     var passageSegs = splitKeyHighlight(q.passage || '', keyText);
-    var stemSegs = splitKeyHighlight(q.stem || '', keyText);
+    // 题干显示：stem 内嵌了 passage（E 组 stem = 问题 + 文章，F 组 stem 含通知原文），
+    // passage 已单独成卡，题干卡只显示问题，避免长文本重复出现两次。
+    var stemText = q.stem || '';
+    if (q.passage) {
+      if (q.question) {
+        stemText = q.question;
+      } else if (stemText.indexOf(q.passage) !== -1) {
+        stemText = stemText.replace(q.passage, '').trim();
+      }
+    }
+    var stemSegs = splitKeyHighlight(stemText, keyText);
 
     // 选项样式：对的绿（✓）、错的红（✗，同时标出正确选项），未选的变淡
     var options = (q.options || []).map(function (opt, i) {
@@ -234,6 +244,7 @@ Page({
         categoryName: q.group ? i18n.t('category.' + q.group) : i18n.t('category.unknown'),
         hasPassage: !!q.passage,
         passageSegs: passageSegs,
+        hasStem: !!stemText,
         stemSegs: stemSegs,
         options: options,
         answered: answered,
