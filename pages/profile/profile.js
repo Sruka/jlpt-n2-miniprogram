@@ -6,6 +6,16 @@ var bank = require('../../utils/bank.js');
 var cloud = require('../../utils/cloud.js');
 
 // 毫秒时间戳 → HH:MM（上次同步时间用）
+// 把云开发错误整理成可读详情：errCode + errMsg/message（排查登录失败用）
+function _errDetail(err) {
+  if (!err) return 'unknown error';
+  var parts = [];
+  if (err.errCode !== undefined && err.errCode !== null) parts.push('errCode: ' + err.errCode);
+  var msg = err.errMsg || err.message || '';
+  if (msg) parts.push(msg);
+  return parts.length ? parts.join('\n') : String(err);
+}
+
 function _fmtTime(ts) {
   var d = new Date(ts);
   var h = d.getHours();
@@ -159,9 +169,15 @@ Page({
       if (!res.synced) {
         self.setData({ syncMsg: i18n.t('cloud.syncFailed') });
       }
-    }).catch(function () {
+    }).catch(function (err) {
+      console.error('[profile] login failed', err);
       self.setData({ syncing: false });
-      wx.showToast({ title: i18n.t('cloud.loginFailed'), icon: 'none' });
+      wx.showModal({
+        title: i18n.t('cloud.loginFailed'),
+        content: i18n.tf('cloud.loginFailedDetail', _errDetail(err)),
+        showCancel: false,
+        confirmText: i18n.t('知道了')
+      });
     });
   },
 
@@ -191,7 +207,8 @@ Page({
       self.setData({ syncing: false, syncMsg: i18n.t('cloud.syncSuccess') });
       self.refreshSyncStatus();
       getApp().updateMistakeBadge();
-    }).catch(function () {
+    }).catch(function (err) {
+      console.error('[profile] sync failed', err);
       self.setData({ syncing: false, syncMsg: i18n.t('cloud.syncFailed') });
     });
   },
@@ -215,7 +232,7 @@ Page({
 
   // ---- 题库同步 ----
   // 强制联网刷新每日题库 + 真题。
-  // loadBank/loadPapers 失败时不 reject，而是返回 source='cached'/'empty'，
+  // loadBank/loadPapers 失败时不 reject，而是返回 source='cached'/'bundled'（永不 empty），
   // 所以用 source==='remote' 判断这次是否真的从网上拉到了新数据。
   onSyncBank: function () {
     if (this.data.bankSyncing) return;
