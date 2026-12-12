@@ -1,5 +1,5 @@
 // utils/i18n.js
-// 多语言：字典内嵌（132 个 key，见 i18n-core.json；中文 key 本身就是 zhHans，语义 key（如 archived.count）带显式 zhHans 值）。
+// 多语言：字典内嵌（135 个 key，见 i18n-core.json；中文 key 本身就是 zhHans，语义 key（如 archived.count）带显式 zhHans 值）。
 // t() 每次调用重新判定当前语言，改语言后页面 onShow 重新取文案即生效。
 var store = require('./store.js');
 
@@ -135,7 +135,10 @@ var STRINGS = {
  "cloud.loginFailed": {  "zhHans": "登录失败，请重试",   "zhHant": "登入失敗，請重試",   "en": "Sign-in failed. Please try again.",   "ja": "ログインに失敗しました。再試行してください。",   "ko": "로그인에 실패했습니다. 다시 시도하세요."},
  "cloud.loginFailedDetail": {  "zhHans": "错误详情：%@\n请确认云函数 login 已用「上传并部署：云端安装依赖」部署后重试。",   "zhHant": "錯誤詳情：%@\n請確認雲函數 login 已用「上傳並部署：雲端安裝依賴」部署後重試。",   "en": "Error details: %@\nMake sure the login cloud function was deployed with 'Upload and deploy: install dependencies in the cloud', then try again.",   "ja": "エラー詳細：%@\nlogin クラウド関数が「アップロードしてデプロイ：クラウドで依存関係をインストール」でデプロイされているか確認して再試行してください。",   "ko": "오류 세부 정보: %@\nlogin 클라우드 함수가 '업로드 및 배포: 클라우드에서 종속성 설치'로 배포되었는지 확인한 뒤 다시 시도하세요."},
  "cloud.syncing": {  "zhHans": "同步中…",   "zhHant": "同步中…",   "en": "Syncing…",   "ja": "同期中…",   "ko": "동기화 중…"},
- "cloud.desc": {  "zhHans": "登录后，做题记录、错题和设置会自动同步到云端，换设备也能接着练。未登录时只保存在本机。",   "zhHant": "登入後，作答記錄、錯題和設定會自動同步到雲端，換裝置也能接著練習。未登入時只儲存在本機。",   "en": "After signing in, your answers, mistakes, and settings sync to the cloud automatically, so you can continue on another device. When signed out, everything stays on this device only.",   "ja": "ログインすると、解答記録、間違い、設定が自動的にクラウドへ同期され、別の端末でも続けられます。未ログイン時はこの端末のみに保存されます。",   "ko": "로그인하면 문제 풀이 기록, 오답, 설정이 자동으로 클라우드에 동기화되어 다른 기기에서도 이어서 학습할 수 있습니다. 로그인하지 않으면 이 기기에만 저장됩니다."}
+ "cloud.desc": {  "zhHans": "登录后，做题记录、错题和设置会自动同步到云端，换设备也能接着练。未登录时只保存在本机。",   "zhHant": "登入後，作答記錄、錯題和設定會自動同步到雲端，換裝置也能接著練習。未登入時只儲存在本機。",   "en": "After signing in, your answers, mistakes, and settings sync to the cloud automatically, so you can continue on another device. When signed out, everything stays on this device only.",   "ja": "ログインすると、解答記録、間違い、設定が自動的にクラウドへ同期され、別の端末でも続けられます。未ログイン時はこの端末のみに保存されます。",   "ko": "로그인하면 문제 풀이 기록, 오답, 설정이 자동으로 클라우드에 동기화되어 다른 기기에서도 이어서 학습할 수 있습니다. 로그인하지 않으면 이 기기에만 저장됩니다."},
+ "profile.nicknamePlaceholder": {"zhHans": "设置昵称", "zhHant": "設定暱稱", "en": "Set nickname", "ja": "ニックネームを設定", "ko": "닉네임 설정"},
+ "profile.profileHint": {"zhHans": "点头像更换头像，点昵称可编辑", "zhHant": "點頭像更換頭像，點暱稱可編輯", "en": "Tap the avatar to change it, or tap the nickname to edit", "ja": "アバターをタップして変更、ニックネームをタップして編集", "ko": "아바타를 눌러 바꾸고 닉네임을 눌러 편집하세요"},
+ "profile.profileSaved": {"zhHans": "已保存", "zhHant": "已儲存", "en": "Saved", "ja": "保存しました", "ko": "저장됨"}
 };
 
 var LANGUAGES = [
